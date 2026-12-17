@@ -418,3 +418,39 @@ body.previewing header,body.previewing .kid-strip,body.previewing .layout,body.p
 .intro-modal .intro-go{position:sticky;bottom:-8px;z-index:5;box-shadow:0 -10px 14px 2px var(--paper),0 4px 0 color-mix(in srgb,var(--purple) 70%,#000)}
 /* Round 13: remove the offset "second circle" under the round buttons on the wheel */
 .mute-btn,.mute-btn.off{box-shadow:0 2px 8px #2b1a5a2e}
+
+/* Round 14: chore schedule */
+.chore-repeat{grid-column:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;font-weight:800;color:var(--p-ink,#292443)}
+.chore-repeat select{padding:6px 10px;border-radius:10px;border:1.5px solid var(--ui-border,#e8e1fa);background:#fff;color:#292443;font:inherit;font-weight:750}
+.chore-repeat .chore-next{padding:3px 9px;border-radius:999px;background:#fff3d6;color:#8a5a00;font-size:12px;font-weight:850}
+
+/* Parent account / cloud sync */
+.account-row{align-items:center}
+.acct-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center}
+.acct-btns .save-config{width:auto;flex:1 1 140px;margin:0}
+.acct-or{display:flex;align-items:center;gap:10px;margin:14px 0;color:#8a83a3;font-size:13px;font-weight:800}
+.acct-or::before,.acct-or::after{content:"";flex:1;height:1px;background:#e3def2}
+.google-btn{width:100%;padding:11px;display:flex;align-items:center;justify-content:center;gap:9px;font-weight:850;background:#fff;color:#1f1f1f;border:1.5px solid #dadce0}
+#mergeBackdrop .save-config{margin:0}
+#accountBackdrop{z-index:18}#mergeBackdrop{z-index:25}
+
+/* Chore points in Configure → Chores; Forgot PIN */
+.chore-add-row{flex-wrap:wrap}
+.chore-add-row #newChore{flex:1 1 180px;min-width:0}
+.pts-field{display:inline-flex;align-items:center;gap:5px;font-weight:850;font-size:13px;color:var(--p-muted,#6f6888)}
+.pts-field .config-input.short{width:76px}
+.chore-pts{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:#ece6ff;color:#4b3aa8;font-size:12px;font-weight:900;white-space:nowrap;vertical-align:middle}
+.chore-edit{display:flex;gap:6px;align-items:center;flex:1;min-width:0;flex-wrap:wrap}
+.chore-edit .config-input{flex:1 1 140px;min-width:0}
+.chore-edit .pts-field .config-input.short{flex:0 0 76px}
+.link-btn{display:block;margin:10px auto 0;background:none;border:0;color:var(--purple-ink,#5b3fd1);font:inherit;font-weight:800;text-decoration:underline;cursor:pointer;padding:6px}
+.pin-recover{margin-top:10px}
+
+/* Bigger, easier headings in Configure and Customize */
+.modal-head h2{font-size:27px;line-height:1.15}
+.modal-head p{font-size:15px}
+.modal-section h3,.config-pane h3{font-size:21px;margin-bottom:10px}
+.modal-section h3 .ico,.config-pane h3 .ico{width:22px;height:22px}
+.config-tab{font-size:15px;padding:10px 15px}
+.config-row>label,.config-row>span,.account-row>div>div:first-child{font-size:16px}
+.config-note{font-size:14px}

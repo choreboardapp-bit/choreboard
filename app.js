@@ -1,4 +1,4 @@
-/* ChoreBoard app.js — self-contained: sound engine (SFX) + celebration effects (FX) + app logic. */
+/* ChoreBoard Wheel app.js — self-contained: sound engine (SFX) + celebration effects (FX) + app logic. */
 /* ChoreBoard sound engine: modelled claps, formant voices, brass, bells and a soft room reverb. */
 (()=>{
 const R=Math.random;let B=null;
@@ -148,33 +148,71 @@ window.FX={
 })();
 
 (()=>{
+/* ===================== STORAGE BOUNDARY =====================
+   Every read/write of saved data goes through StorageAdapter. v1 is 100% local: the backend is the
+   browser/WebView's localStorage and the keys below are unchanged, so existing saved data stays intact.
+   Optional parent sign-in (cloud-sync.js) listens with onChange() and uses toHousehold()/fromHousehold().
+   Without a signed-in parent nothing leaves the device. See SUPABASE-SETUP.md. */
+const StorageAdapter=(()=>{
+ const local={getItem:k=>window.localStorage.getItem(k),setItem:(k,v)=>window.localStorage.setItem(k,v),removeItem:k=>window.localStorage.removeItem(k)};
+ let backend=local; // reads/writes stay synchronous and local; cloud-sync.js mirrors changes to the parent's account.
+ // Keys that belong to the whole household and are synced when a parent is signed in.
+ // Device-only keys (volume, mute, intro seen, sync bookkeeping) are never synced.
+ const EXTRA_KEYS=['choreQuest.theme.perProfile.v1','choreQuest.completionModes.v1','choreQuest.sharedCompleted.v1','choreBoard.repeat.v1','choreBoard.lastDone.v1','choreBoard.autoReset.v1','choreBoard.lastReset.v1'];
+ const listeners=[];let applying=false;
+ const SYNCED=new Set(['choreQuest.family.v2','choreQuest.parentPin.v1','choreQuest.premiumStatus.v1',...EXTRA_KEYS]);
+ const changed=k=>{if(!applying&&SYNCED.has(k))listeners.forEach(f=>{try{f(k);}catch(e){}});};
+ const KEYS={family:'choreQuest.family.v2',parentPin:'choreQuest.parentPin.v1',premium:'choreQuest.premiumStatus.v1',householdId:'choreBoard.householdId.v1'};
+ const readJSON=k=>{try{return JSON.parse(backend.getItem(k));}catch(e){return null;}};
+ function householdId(){let id=null;try{id=backend.getItem(KEYS.householdId);}catch(e){}if(!id){id='hh_'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);try{backend.setItem(KEYS.householdId,id);}catch(e){}}return id;}
+ return {
+  getItem:k=>backend.getItem(k),
+  setItem:(k,v)=>{backend.setItem(k,v);changed(k);},
+  removeItem:k=>{backend.removeItem(k);changed(k);},
+  onChange:f=>{listeners.push(f);},
+  KEYS,
+  householdId,
+  // Snapshot of everything a v2 sync would store for one family. Not sent anywhere in v1.
+  toHousehold(){const fam=readJSON(KEYS.family)||{};let pin='',prem=false;try{pin=backend.getItem(KEYS.parentPin)||'';prem=backend.getItem(KEYS.premium)==='true';}catch(e){}
+   const extras={};EXTRA_KEYS.forEach(k=>{let v=null;try{v=backend.getItem(k);}catch(e){}if(v!==null&&v!==undefined)extras[k]=v;});
+   return {household_id:householdId(),is_premium:prem,parent_pin:pin,kids:fam.kids||[],chores:fam.chores||[],prizes:fam.prizes||[],history:fam.history||[],default_points:fam.defaultPoints||10,extras};},
+  // Writes a household record back into local storage (for v2 restore/sync). Reload the app afterwards.
+  fromHousehold(h){if(!h||typeof h!=='object')return false;applying=true;try{const fam=readJSON(KEYS.family)||{};
+   backend.setItem(KEYS.family,JSON.stringify({...fam,kids:h.kids||[],chores:h.chores||[],prizes:h.prizes||[],history:h.history||[],defaultPoints:h.default_points||fam.defaultPoints||10}));
+   if(h.parent_pin)backend.setItem(KEYS.parentPin,String(h.parent_pin));else backend.removeItem(KEYS.parentPin);
+   backend.setItem(KEYS.premium,h.is_premium?'true':'false');if(h.household_id)backend.setItem(KEYS.householdId,String(h.household_id));
+   const ex=h.extras||{};EXTRA_KEYS.forEach(k=>{if(ex[k]!==undefined&&ex[k]!==null)backend.setItem(k,String(ex[k]));});
+   }finally{applying=false;}return true;},
+  _setBackend(b){backend=b||local;} // reserved
+ };
+})();
 const KEY='choreQuest.family.v2', OLD='choreQuest.list.v1';
 const defaults=[
  {name:'Free Point',points:1},{name:'Free Points',points:10},
  {name:'Make your bed',points:5},{name:'Put toys away',points:5},{name:'Set the table',points:5},{name:'Clear the table',points:5,on:false},{name:'Feed the pets',points:5},
  {name:'Wipe the kitchen counters',points:6,on:false},
- {name:'Vacuum floors',points:8},{name:'Load the dishwasher',points:8},{name:'Empty the dishwasher',points:8,on:false},{name:'Take out the trash',points:8},{name:'Wipe the bathroom sink',points:8,on:false},
- {name:'Sweep floors',points:10},{name:'Do laundry',points:10},{name:'Clean your room',points:10},
+ {name:'Vacuum floors',points:8,repeat:3},{name:'Load the dishwasher',points:8},{name:'Empty the dishwasher',points:8,on:false},{name:'Take out the trash',points:8},{name:'Wipe the bathroom sink',points:8,on:false,repeat:3},
+ {name:'Sweep floors',points:10,repeat:2},{name:'Do laundry',points:10,repeat:3},{name:'Clean your room',points:10,repeat:7},
  {name:'Wash the dishes',points:12},{name:'Walk the dog',points:12,on:false},{name:'Help cook dinner',points:12,on:false},
- {name:'Mop the floors',points:15,on:false},{name:'Pull weeds',points:15,on:false},
- {name:'Clean the bathroom',points:20},{name:'Rake the leaves',points:20,on:false},{name:'Wash the car',points:25,on:false}
+ {name:'Mop the floors',points:15,on:false,repeat:7},{name:'Pull weeds',points:15,on:false,repeat:7},
+ {name:'Clean the bathroom',points:20,repeat:7},{name:'Rake the leaves',points:20,on:false,repeat:7},{name:'Wash the car',points:25,on:false,repeat:14}
 ];
 const defaultPrizes=[
  {id:'p4',name:'Extra story at bedtime',cost:15,icon:'📚'},{id:'p1',name:'Choose the family movie',cost:20,icon:'🍿'},{id:'p2',name:'Pick dessert',cost:25,icon:'🍦'},{id:'p3',name:'Choose game night game',cost:30,icon:'🎲'},
  {id:'p5',name:'Stay up 30 minutes late',cost:30,icon:'🌙'},{id:'p7',name:'2 hours of gaming',cost:40,icon:'🎮'},{id:'p6',name:'Squishy',cost:50,icon:'🧸'},
- {id:'p9',name:'$5',cost:50,icon:'💵'},{id:'p10',name:'500 Robux (Roblox)',cost:50,icon:'🟥'},
- {id:'p8',name:'Ice cream outing',cost:100,icon:'🍨'},{id:'p11',name:'1000 V-Bucks (Fortnite)',cost:100,icon:'💎'},{id:'p12',name:'$10',cost:100,icon:'💰'}
+ {id:'p9',name:'$5',cost:50,icon:'💵'},{id:'p10',name:'In-game currency pack',cost:50,icon:'🪙'},
+ {id:'p8',name:'Ice cream outing',cost:100,icon:'🍨'},{id:'p11',name:'New book or small toy',cost:100,icon:'🎁'},{id:'p12',name:'$10',cost:100,icon:'💰'}
 ];
 const PREMIUM_STATUS_KEY='choreQuest.premiumStatus.v1', PARENT_PIN_KEY='choreQuest.parentPin.v1';
 const SOUND_IDS=['victoryFanfare','sparkleRush','stadiumRoar','arcadeLevel','confettiPop','funkyWin','grandFinale','tadaChime','coinShower','fireworks','magicHarp','partyHorn','whistlePop','bigTaDa','levelUp'];
 const FREE_THEMES=new Set(['original','sunset','ocean','forest','midnight']);
 const FREE_CELEBRATION_SOUNDS=['victoryFanfare','sparkleRush','stadiumRoar','tadaChime','levelUp'];
 const DEFAULT_PARENT_PIN='';
-function checkPremiumStatus(){try{return localStorage.getItem(PREMIUM_STATUS_KEY)==='true';}catch(e){return false;}}
+function checkPremiumStatus(){try{return StorageAdapter.getItem(PREMIUM_STATUS_KEY)==='true';}catch(e){return false;}}
 // Billing adapter boundary: replace this local test entitlement lookup with Google Play Billing later.
 function setPremiumStatus(enabled){
  const value=!!enabled;
- try{localStorage.setItem(PREMIUM_STATUS_KEY,value?'true':'false');}catch(e){}
+ try{StorageAdapter.setItem(PREMIUM_STATUS_KEY,value?'true':'false');}catch(e){}
  return value;
 }
 /* ---------------- Billing: Google Play purchases through RevenueCat ----------------
@@ -217,7 +255,7 @@ function currentTier(){return(!PREMIUM_ENABLED||checkPremiumStatus())?'pro':'fre
 function tierRules(){return entitlementConfig[currentTier()]||defaultEntitlements.free;}
 function hasPro(){return currentTier()==='pro';}
 let selectedPlan=null,gateAnswer=0;
-function showUpgrade(reason='This feature is part of ChoreBoard Premium.'){
+function showUpgrade(reason='This feature is part of ChoreBoard Wheel Premium.'){
  $('upgradeReason').textContent=reason;
  renderPlans();open('upgradeBackdrop');
 }
@@ -233,7 +271,7 @@ async function renderPlans(){
   st.textContent='Browser test: no payment is taken.';
   const b=document.createElement('button');b.type='button';b.className='save-config plan-btn';b.textContent='Unlock Premium (browser test)';b.addEventListener('click',()=>{selectedPlan={dev:true};beginPremiumUpgrade();});box.append(b);
  }else{
-  st.textContent=Billing.isNative()?'Purchases are not set up in this build yet. Prices will appear here once billing is connected.':'Premium can be purchased in the ChoreBoard app from Google Play.';
+  st.textContent=Billing.isNative()?'Purchases are not set up in this build yet. Prices will appear here once billing is connected.':'Premium can be purchased in the ChoreBoard Wheel app from Google Play.';
  }
 }
 function withinLimit(kind){
@@ -269,25 +307,39 @@ const THEME_KEY='choreQuest.theme.perProfile.v1';
 const SHARED_DONE_KEY='choreQuest.sharedCompleted.v1';
 const CHORE_MODE_KEY='choreQuest.completionModes.v1';
 let choreModes={};
-try{const savedModes=JSON.parse(localStorage.getItem(CHORE_MODE_KEY));if(savedModes&&typeof savedModes==='object'&&!Array.isArray(savedModes))choreModes=savedModes;}catch(e){}
+// How often a chore comes back, counted from the last time it was done (saved separately so the main chore data format stays the same).
+const REPEAT_KEY='choreBoard.repeat.v1',LASTDONE_KEY='choreBoard.lastDone.v1';
+let choreRepeat={},lastDone={};
+try{const r=JSON.parse(StorageAdapter.getItem(REPEAT_KEY));if(r&&typeof r==='object'&&!Array.isArray(r))choreRepeat=r;}catch(e){}
+try{const r=JSON.parse(StorageAdapter.getItem(LASTDONE_KEY));if(r&&typeof r==='object'&&!Array.isArray(r))lastDone=r;}catch(e){}
+if(window.__freshRepeat){Object.assign(choreRepeat,window.__freshRepeat);try{StorageAdapter.setItem(REPEAT_KEY,JSON.stringify(choreRepeat));}catch(e){}}
+function saveRepeat(){try{StorageAdapter.setItem(REPEAT_KEY,JSON.stringify(choreRepeat));}catch(e){}}
+function saveLastDone(){try{StorageAdapter.setItem(LASTDONE_KEY,JSON.stringify(lastDone));}catch(e){}}
+function dayNum(d){return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000);}
+function repeatDays(c){const n=Number(choreRepeat[c.id]);return n>=1?Math.floor(n):1;}
+function lastKey(c,k){return c.id+'|'+(choreMode(c)==='individual'?k.id:'*');}
+function daysUntilDue(c,k){const n=repeatDays(c);if(n<=1||!k)return 0;const last=lastDone[lastKey(c,k)];if(last===undefined)return 0;return Math.max(0,n-(dayNum(new Date())-last));}
+function isDue(c,k){return daysUntilDue(c,k)===0;}
+const REPEAT_CHOICES=[[1,'Every day'],[2,'Every 2 days'],[3,'Every 3 days'],[4,'Every 4 days'],[5,'Every 5 days'],[7,'Every week'],[14,'Every 2 weeks'],[30,'Every month']];
+try{const savedModes=JSON.parse(StorageAdapter.getItem(CHORE_MODE_KEY));if(savedModes&&typeof savedModes==='object'&&!Array.isArray(savedModes))choreModes=savedModes;}catch(e){}
 function choreMode(chore){return choreModes[chore.id]||(/\blaundry\b/i.test(chore.name||'')?'individual':'shared');}
-function saveChoreModes(){try{localStorage.setItem(CHORE_MODE_KEY,JSON.stringify(choreModes));}catch(e){toast('Could not save chore modes.');}}
+function saveChoreModes(){try{StorageAdapter.setItem(CHORE_MODE_KEY,JSON.stringify(choreModes));}catch(e){toast('Could not save chore modes.');}}
 let sharedDone=new Map();
 try{
- const raw=JSON.parse(localStorage.getItem(SHARED_DONE_KEY));
+ const raw=JSON.parse(StorageAdapter.getItem(SHARED_DONE_KEY));
  if(Array.isArray(raw)){raw.map(String).forEach(id=>{const h=[...(state.history||[])].reverse().find(x=>x.type==='chore'&&String(x.choreId)===id);sharedDone.set(id,h?h.kidId:(state.kids[0]?.id||''));});}
  else if(raw&&typeof raw==='object')Object.entries(raw).forEach(([id,kidId])=>sharedDone.set(String(id),String(kidId)));
 }catch(e){}
 /* A shared chore stays done only if the player who finished it is currently available. In Free mode, completions by players hidden behind the 1-kid limit no longer empty the wheel. */
 function isSharedDone(id){const owner=sharedDone.get(id);if(owner===undefined)return false;return state.kids.slice(0,Number(tierRules().maxKids)).some(k=>k.id===owner);}
-function saveSharedCompleted(){try{localStorage.setItem(SHARED_DONE_KEY,JSON.stringify(Object.fromEntries(sharedDone)));}catch(e){toast('Could not save shared chore progress.');}}
+function saveSharedCompleted(){try{StorageAdapter.setItem(SHARED_DONE_KEY,JSON.stringify(Object.fromEntries(sharedDone)));}catch(e){toast('Could not save shared chore progress.');}}
 const themeDefaults={background:'original',customBackground:'#f8f5ff',wheelEmoji:'star',spinSound:'classic',spinAnimation:'slow',uiAccent:'#7357e8',rimColor:'#7357e8',panelColor:'#ffffff',cardColor:'#f6f3ff',borderColor:'#e8e1fa',wheelAccent:'#ffffff',textMode:'auto',celebrationEnabled:true,celebrationSound:'victoryFanfare',celebrationEffect:'confetti'};
 let themesByKid={};
 try{
- const savedThemes=JSON.parse(localStorage.getItem(THEME_KEY));
+ const savedThemes=JSON.parse(StorageAdapter.getItem(THEME_KEY));
  if(savedThemes&&typeof savedThemes==='object'&&!Array.isArray(savedThemes))themesByKid=savedThemes;
  // Migrate the earlier single-theme preference into the first profile without touching family data.
- const prior=JSON.parse(localStorage.getItem('choreQuest.theme.v1'));
+ const prior=JSON.parse(StorageAdapter.getItem('choreQuest.theme.v1'));
  if(prior&&typeof prior==='object'&&!Array.isArray(prior)){
   const firstProfile=state.kids[0]?.id;
   if(firstProfile&&!themesByKid[firstProfile])themesByKid[firstProfile]={...themeDefaults,...prior};
@@ -362,7 +414,7 @@ function applyTheme(s=T(),force=false){
 function saveActiveProfileTheme(){
  if(!currentKidId)return;
  themesByKid[currentKidId]={...themeDefaults,...themeSettings};
- try{localStorage.setItem(THEME_KEY,JSON.stringify(themesByKid));}catch(e){}
+ try{StorageAdapter.setItem(THEME_KEY,JSON.stringify(themesByKid));}catch(e){}
 }
 function loadProfileTheme(){
  themeSettings={...themeDefaults,...(themesByKid[currentKidId]||{})};
@@ -448,7 +500,7 @@ function applyFeatureLocks(){
 }
 
 function getParentPin(){
- try{return localStorage.getItem(PARENT_PIN_KEY)||DEFAULT_PARENT_PIN;}catch(e){return DEFAULT_PARENT_PIN;}
+ try{return StorageAdapter.getItem(PARENT_PIN_KEY)||DEFAULT_PARENT_PIN;}catch(e){return DEFAULT_PARENT_PIN;}
 }
 let pinSetupOpen=false;
 const PRIZE_EMOJIS=[
@@ -476,13 +528,14 @@ function renderParentSettings(){
  const pt=$('pinToggle');if(!pt)return;
  const has=!!getParentPin();pt.checked=has||pinSetupOpen;$('pinSetRow').style.display=pt.checked?'flex':'none';
  $('saveParentPinBtn').textContent=has?'Change PIN':'Save PIN';
- $('pinStatus').textContent=has?'A PIN is required to open Configure and to reset chores. Keep it written down: a forgotten PIN can only be cleared by erasing all app data.':pinSetupOpen?'Choose a 4-digit PIN, then press Save PIN. Write it down: a forgotten PIN can only be cleared by erasing all app data.':'No PIN is set. Anyone can open Configure.';
+ $('pinStatus').textContent=has?'A PIN is required to open Configure, the parent account and Reset. Forgot it? On a device signed in to your parent account, tap Forgot PIN? on the PIN screen. Without a parent account, a forgotten PIN can only be cleared by erasing all app data, so write it down.':pinSetupOpen?'Choose a 4-digit PIN, then press Save PIN. Write it down. If this device is signed in to a parent account, you can reset a forgotten PIN with your account password.':'No PIN is set. Anyone can open Configure.';
 }
 function requestParentAccess(action){
  if(parentAuthenticated||!getParentPin()){parentAuthenticated=true;if(typeof action==='function')action();return;}
  pendingParentAction=typeof action==='function'?action:null;
  const input=$('parentPinInput');if(input)input.value='';
  const message=$('parentAuthMessage');if(message)message.textContent='Enter the 4-digit Parent PIN to continue.';
+ $('pinRecover').hidden=true;$('forgotPinBtn').hidden=false;$('pinRecoverMsg').textContent='';$('pinRecoverPass').value='';
  open('parentAuthBackdrop');
  input?.focus();
 }
@@ -501,26 +554,35 @@ function authenticateParent(){
 function saveParentPin(){
  const next=String($('newParentPin')?.value||'').trim();
  if(!/^\d{4}$/.test(next)){toast('Choose a PIN with exactly 4 digits.');return;}
- try{localStorage.setItem(PARENT_PIN_KEY,next);}catch(e){toast('Could not save the Parent PIN.');return;}
+ try{StorageAdapter.setItem(PARENT_PIN_KEY,next);}catch(e){toast('Could not save the Parent PIN.');return;}
  $('newParentPin').value='';pinSetupOpen=false;renderParentSettings();
  toast('PIN saved. Configure now asks for it.');
 }
-function beginPremiumUpgrade(){
- close('upgradeBackdrop');
- const x=6+Math.floor(Math.random()*4),y=12+Math.floor(Math.random()*8);gateAnswer=x*y;
+// Parental gate (math question). Used for purchases and, when no PIN is set, for the privacy policy.
+let gateAction=null;
+function showMathGate(message,action){
+ const x=6+Math.floor(Math.random()*4),y=12+Math.floor(Math.random()*8);gateAnswer=x*y;gateAction=action;
  $('parentalQuestion').textContent=x+' \u00d7 '+y+' = ?';
  $('parentalMathAnswer').value='';
- $('parentalGateMessage').textContent='Solve this to confirm a parent is approving the purchase.';
+ $('parentalGateMessage').textContent=message;
  open('parentalGateBackdrop');
  $('parentalMathAnswer').focus();
 }
-async function confirmPremiumUpgrade(){
+function submitMathGate(){
  if(String($('parentalMathAnswer').value).trim()!==String(gateAnswer)){
   $('parentalGateMessage').textContent='That answer is not correct. Try again.';
   $('parentalMathAnswer').select();
   return;
  }
- close('parentalGateBackdrop');
+ close('parentalGateBackdrop');const act=gateAction;gateAction=null;if(act)act();
+}
+// Parent-only views: use the Parent PIN when one is set, otherwise the math question.
+function requireParent(message,action){if(getParentPin())requestParentAccess(action);else showMathGate(message,action);}
+function beginPremiumUpgrade(){
+ close('upgradeBackdrop');
+ showMathGate('Solve this to confirm a parent is approving the purchase.',confirmPremiumUpgrade);
+}
+async function confirmPremiumUpgrade(){
  if(!selectedPlan)return;
  if(selectedPlan.dev){setPremiumStatus(true);renderAll();applyFeatureLocks();renderParentSettings();toast('Premium is on (browser test).');return;}
  try{
@@ -534,7 +596,7 @@ async function confirmPremiumUpgrade(){
 }
 async function restorePurchases(){
  const st=$('restorePurchaseStatus');
- if(!Billing.available()){const msg='Purchases can be restored in the ChoreBoard app from Google Play.';if(st)st.textContent=msg;toast(msg);return;}
+ if(!Billing.available()){const msg='Purchases can be restored in the ChoreBoard Wheel app from Google Play.';if(st)st.textContent=msg;toast(msg);return;}
  try{const ok=await Billing.restore();toast(ok?'Premium restored. Thank you!':'No earlier purchase was found for this Google account.');if(ok)close('upgradeBackdrop');}
  catch(e){console.error(e);toast('Could not restore purchases right now.');}
 }
@@ -545,15 +607,16 @@ async function openPrivacy(){
   const doc=new DOMParser().parseFromString(await r.text(),'text/html');
   const main=doc.querySelector('main');if(!main)throw new Error('no main');
   const nm=(doc.querySelector('meta[name=developer-name]')||{}).content||'',em=(doc.querySelector('meta[name=developer-email]')||{}).content||'';
-  const c=main.querySelector('#contact');if(c)c.textContent=em?('Developer: '+(nm||'ChoreBoard')+' - email '+em):'Contact: use the developer email address shown on the ChoreBoard page in Google Play.';
+  const c=main.querySelector('#contact');if(c)c.textContent=em?('Developer: '+(nm||'ChoreBoard Wheel')+' - email '+em):'Contact: use the developer email address shown on the ChoreBoard Wheel page in Google Play.';
   const t=main.querySelector('h1');if(t)t.remove();body.innerHTML=main.innerHTML;
  }catch(e){body.textContent=location.protocol==='file:'?'The privacy policy opens inside the installed app (or when the app is served from a web address). It cannot load when index.html is opened straight from a folder.':'The privacy policy could not be loaded. Please try again.';}
 }
 
 function loadState(){
- try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&Array.isArray(s.chores)&&Array.isArray(s.kids))return normalizeState(s);}catch(e){}
- let old=[];try{old=JSON.parse(localStorage.getItem(OLD))||[]}catch(e){}
+ try{const s=JSON.parse(StorageAdapter.getItem(KEY));if(s&&Array.isArray(s.chores)&&Array.isArray(s.kids))return normalizeState(s);}catch(e){}
+ let old=[];try{old=JSON.parse(StorageAdapter.getItem(OLD))||[]}catch(e){}
  const chores=(Array.isArray(old)&&old.length?old:defaults.map(d=>({name:d.name,points:d.points,enabled:d.on!==false,done:false}))).map(c=>({id:String(c.id||makeId()),name:String(c.name||'Chore'),enabled:c.enabled!==false,points:Number(c.points)||10}));
+ if(!(Array.isArray(old)&&old.length)){window.__freshRepeat={};chores.forEach(c=>{const d=defaults.find(x=>x.name===c.name);if(d&&d.repeat>1)window.__freshRepeat[c.id]=d.repeat;});}
  return {kids:[{id:makeId(),name:'Kid 1',points:0,completed:0,completedChores:[],pendingChoreId:null}],chores:chores,defaultPoints:10,prizes:defaultPrizes.map(p=>({...p})),history:[]};
 }
 function normalizeState(s){
@@ -563,12 +626,12 @@ function normalizeState(s){
  prizes:Array.isArray(s.prizes)?s.prizes.map(p=>({id:String(p.id||makeId()),name:String(p.name||'Prize'),cost:Math.max(0,Number(p.cost)||0),icon:p.icon||'🎁'})):defaultPrizes.map(p=>({...p})),
  history:Array.isArray(s.history)?s.history:[]};
 }
-function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){toast('Could not save to this browser.');}}
+function save(){try{StorageAdapter.setItem(KEY,JSON.stringify(state));}catch(e){toast('Could not save to this browser.');}}
 function kid(){return state.kids.find(k=>k.id===currentKidId)||state.kids[0]||null;}
 function activeForKid(k){
  const personalDone=new Set(k?.completedChores||[]);
  const allowed=state.chores.filter((c,i)=>c.enabled&&i<Number(tierRules().maxChores));
- return allowed.filter(c=>!personalDone.has(c.id)&&(choreMode(c)==='individual'||!isSharedDone(c.id)));
+ return allowed.filter(c=>!personalDone.has(c.id)&&(choreMode(c)==='individual'||!isSharedDone(c.id))&&isDue(c,k));
 }
  function active(){return activeForKid(kid());}
 function toast(msg){$('toast').textContent=msg;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),2300);}
@@ -632,16 +695,24 @@ function renderManager(){
  state.chores.forEach((c,idx)=>{const locked=idx>=Number(tierRules().maxChores);
   const row=document.createElement('div');row.className='chore-item'+(!c.enabled?' off':'');
   const check=document.createElement('input');check.type='checkbox';check.checked=c.enabled;check.title='Include on wheel';check.addEventListener('change',()=>{c.enabled=check.checked;if(selectedId===c.id)selectedId=null;save();renderAll();});
-  const name=document.createElement('div');name.className='chore-name';name.textContent=c.name;
-  const edit=document.createElement('button');edit.className='mini-btn';edit.textContent='Edit';edit.addEventListener('click',()=>{const inp=document.createElement('input');inp.className='config-input';inp.value=c.name;inp.maxLength=70;inp.style.flex='1';const saveB=document.createElement('button');saveB.className='mini-btn';saveB.textContent='Save';const cancel=document.createElement('button');cancel.className='mini-btn';cancel.textContent='Cancel';saveB.onclick=()=>{if(!inp.value.trim()){toast('Enter a chore name.');return;}c.name=inp.value.trim();save();renderAll();};cancel.onclick=renderManager;row.replaceChild(inp,name);actions.replaceChildren(saveB,cancel);inp.focus();inp.select();});
+  const name=document.createElement('div');name.className='chore-name';name.textContent=c.name;const ptsTag=document.createElement('span');ptsTag.className='chore-pts';{const n=Number(c.points)||0;ptsTag.textContent=n+(n===1?' pt':' pts');}name.append(ptsTag);
+  const edit=document.createElement('button');edit.className='mini-btn';edit.textContent='Edit';edit.addEventListener('click',()=>{const inp=document.createElement('input');inp.className='config-input';inp.value=c.name;inp.maxLength=70;inp.setAttribute('aria-label','Chore name');const ptsWrap=document.createElement('label');ptsWrap.className='pts-field';const ptsIn=document.createElement('input');ptsIn.className='config-input short';ptsIn.type='number';ptsIn.min='0';ptsIn.max='10000';ptsIn.inputMode='numeric';ptsIn.value=Number(c.points)||0;ptsIn.setAttribute('aria-label','Points for '+c.name);const ptsLbl=document.createElement('span');ptsLbl.textContent='pts';ptsWrap.append(ptsIn,ptsLbl);const box=document.createElement('div');box.className='chore-edit';box.append(inp,ptsWrap);const saveB=document.createElement('button');saveB.className='mini-btn';saveB.textContent='Save';const cancel=document.createElement('button');cancel.className='mini-btn';cancel.textContent='Cancel';const doSave=()=>{if(!inp.value.trim()){toast('Enter a chore name.');return;}const p=Math.round(Number(ptsIn.value));if(!Number.isFinite(p)||p<0||p>10000){toast('Points must be a number from 0 to 10000.');ptsIn.focus();return;}c.name=inp.value.trim();c.points=p;save();renderAll();};saveB.onclick=doSave;[inp,ptsIn].forEach(el=>el.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();doSave();}}));cancel.onclick=renderManager;row.replaceChild(box,name);actions.replaceChildren(saveB,cancel);inp.focus();inp.select();});
   const modeWrap=document.createElement('div');modeWrap.className='mode-toggle';modeWrap.title='Individual: each player completes separately. Shared: first to finish removes it for everyone.';
   const individual=document.createElement('button');individual.type='button';individual.className='mode-btn'+(choreMode(c)==='individual'?' active':'');individual.textContent='Individual';individual.setAttribute('aria-pressed',String(choreMode(c)==='individual'));
   const shared=document.createElement('button');shared.type='button';shared.className='mode-btn'+(choreMode(c)==='shared'?' active':'');shared.textContent='Shared';shared.setAttribute('aria-pressed',String(choreMode(c)==='shared'));
   individual.addEventListener('click',()=>{choreModes[c.id]='individual';saveChoreModes();renderAll();toast('Individual mode: each player can complete this chore.');});
   shared.addEventListener('click',()=>{choreModes[c.id]='shared';saveChoreModes();renderAll();toast('Shared mode: first player to complete it removes it for everyone.');});
   modeWrap.append(individual,shared);
-  const del=document.createElement('button');del.className='mini-btn delete-btn';del.textContent='Delete';del.addEventListener('click',()=>{state.chores=state.chores.filter(x=>x.id!==c.id);delete choreModes[c.id];saveChoreModes();if(selectedId===c.id)selectedId=null;save();renderAll();toast('Chore deleted.');});
-  const actions=document.createElement('div');actions.style.display='flex';actions.style.gap='5px';actions.append(edit,del);const controls=document.createElement('div');controls.className='chore-controls';controls.append(modeWrap,actions);row.append(check,name,controls);list.append(row);
+  const del=document.createElement('button');del.className='mini-btn delete-btn';del.textContent='Delete';del.addEventListener('click',()=>{state.chores=state.chores.filter(x=>x.id!==c.id);delete choreModes[c.id];delete choreRepeat[c.id];saveRepeat();Object.keys(lastDone).filter(key=>key.startsWith(c.id+'|')).forEach(key=>delete lastDone[key]);saveLastDone();saveChoreModes();if(selectedId===c.id)selectedId=null;save();renderAll();toast('Chore deleted.');});
+  const actions=document.createElement('div');actions.style.display='flex';actions.style.gap='5px';actions.append(edit,del);const controls=document.createElement('div');controls.className='chore-controls';controls.append(modeWrap,actions);
+  const rep=document.createElement('label');rep.className='chore-repeat';rep.append(document.createTextNode('Comes back '));
+  const sel=document.createElement('select');sel.setAttribute('aria-label','How often '+c.name+' comes back');
+  REPEAT_CHOICES.forEach(([v,t])=>{const o=document.createElement('option');o.value=String(v);o.textContent=t;sel.append(o);});
+  if(!REPEAT_CHOICES.some(([v])=>v===repeatDays(c))){const o=document.createElement('option');o.value=String(repeatDays(c));o.textContent='Every '+repeatDays(c)+' days';sel.append(o);}
+  sel.value=String(repeatDays(c));
+  sel.addEventListener('change',()=>{const n=Number(sel.value);if(n>1)choreRepeat[c.id]=n;else delete choreRepeat[c.id];saveRepeat();if(selectedId===c.id)selectedId=null;renderAll();toast(n>1?'This chore comes back '+sel.options[sel.selectedIndex].text.toLowerCase()+', counted from the last time it is done.':'This chore comes back every day.');});
+  rep.append(sel);const kd=kid(),wait=kd?daysUntilDue(c,kd):0;if(wait>0){const nx=document.createElement('span');nx.className='chore-next';nx.textContent='Back in '+wait+(wait===1?' day':' days');rep.append(nx);}
+  row.append(check,name,controls,rep);list.append(row);
   if(locked){row.classList.add('locked');row.querySelectorAll('input,button').forEach(el=>el.disabled=true);const dl=row.querySelector('.delete-btn');if(dl)dl.disabled=false;const tag=document.createElement('button');tag.type='button';tag.className='mini-btn lock-tag';tag.innerHTML='<svg class="ico"><use href="#i-lock"/></svg> Premium';tag.onclick=()=>showUpgrade('Free includes your first '+tierRules().maxChores+' chores. Upgrade to use more.');row.append(tag);}
  });
 }
@@ -659,7 +730,7 @@ function drawRim(cx,cy){
 function labelTone(base){const L=relLum(hexRgb(base)),dk='#2d2447';return contrastOf(L,relLum(hexRgb(dk)))>=contrastOf(L,1)?{fill:dk,stroke:'#ffffffb0'}:{fill:'#ffffff',stroke:'#1a1433b3'};}
 function drawWheel(){
  const list=active(),w=canvas.width,cx=w/2,cy=w/2,r=394,acc=T().wheelAccent||'#ffffff';ctx.clearRect(0,0,w,w);drawRim(cx,cy);
- if(!list.length){ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fillStyle='#eee9fa';ctx.fill();ctx.fillStyle='#706987';ctx.textAlign='center';const any=state.chores.some(c=>c.enabled);ctx.font='bold 40px system-ui';ctx.fillText(any?'All done! 🎉':'No chores yet',cx,cy-70);ctx.font='600 26px system-ui';ctx.fillText(any?'Reset completed chores to spin again':'Add some in Configure',cx,cy+90);return;}
+ if(!list.length){ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fillStyle='#eee9fa';ctx.fill();ctx.fillStyle='#706987';ctx.textAlign='center';const any=state.chores.some(c=>c.enabled);ctx.font='bold 40px system-ui';ctx.fillText(any?'All done! 🎉':'No chores yet',cx,cy-70);ctx.font='600 26px system-ui';ctx.fillText(any?(state.chores.some(c=>c.enabled&&repeatDays(c)>1&&!isDue(c,kid()))?'Other chores come back on their schedule':'Reset completed chores to spin again'):'Add some in Configure',cx,cy+90);return;}
  const step=Math.PI*2/list.length;
  list.forEach((c,i)=>{const start=-Math.PI/2+i*step+rotation,end=start+step;ctx.beginPath();ctx.moveTo(cx,cy);ctx.arc(cx,cy,r,start,end);ctx.closePath();const pal=wheelPalette(),base=pal[i%pal.length],lt=labelTone(base),g=ctx.createRadialGradient(cx,cy,r*.12,cx,cy,r);g.addColorStop(0,'#ffffffaa');g.addColorStop(.38,base);g.addColorStop(.92,base);g.addColorStop(1,'#00000030');ctx.fillStyle=g;ctx.fill();ctx.strokeStyle=acc;ctx.lineWidth=5;ctx.stroke();ctx.save();ctx.translate(cx,cy);ctx.rotate(start+step/2);ctx.textAlign='right';ctx.textBaseline='middle';ctx.font=`900 ${list.length>12?22:list.length>8?25:29}px system-ui`;let label=c.name;while(ctx.measureText(label).width>r*.68&&label.length>5)label=label.slice(0,-2)+'…';ctx.lineJoin='round';ctx.lineWidth=6;ctx.strokeStyle=lt.stroke;ctx.strokeText(label,r-34,0);ctx.fillStyle=lt.fill;ctx.fillText(label,r-34,0);ctx.restore();});
  const gl=ctx.createRadialGradient(cx-r*.38,cy-r*.45,r*.04,cx,cy,r);gl.addColorStop(0,'#ffffff59');gl.addColorStop(.45,'#ffffff12');gl.addColorStop(1,'#ffffff00');ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fillStyle=gl;ctx.fill();
@@ -699,7 +770,7 @@ function spin(){
 }
 function completeChore(){
  const k=kid(),c=state.chores.find(x=>x.id===selectedId);if(!k||!c||spinning)return;hidePopNow();
- k.points+=c.points;k.completed++;state.history.push({type:'chore',kidId:k.id,choreId:c.id,choreName:c.name,points:c.points,date:new Date().toISOString()});if(choreMode(c)==='individual'){k.completedChores=[...new Set([...(k.completedChores||[]),c.id])];}else{sharedDone.set(c.id,k.id);saveSharedCompleted();}k.pendingChoreId=null;
+ k.points+=c.points;k.completed++;if(repeatDays(c)>1){lastDone[lastKey(c,k)]=dayNum(new Date());saveLastDone();}state.history.push({type:'chore',kidId:k.id,choreId:c.id,choreName:c.name,points:c.points,date:new Date().toISOString()});if(choreMode(c)==='individual'){k.completedChores=[...new Set([...(k.completedChores||[]),c.id])];}else{sharedDone.set(c.id,k.id);saveSharedCompleted();}k.pendingChoreId=null;
  const celebration=T().celebrationSound||'victoryFanfare';selectedId=null;save();playCelebrationSound(celebration);if(themeSettings.celebrationEnabled!==false)celebrateBurst();else popResult();$('resultKicker').textContent='Quest Completed! 🎉';$('resultText').textContent=`+${c.points} points!`;$('resultHint').textContent=`${k.name}, great work on "${c.name}"!`;tone(880,.12,.14);setTimeout(()=>tone(1175,.16,.13),100);renderAll();
 }
 function openManualSelect(){
@@ -794,14 +865,14 @@ function configure(){
   KID_EMOJIS.forEach(em=>{const eb=document.createElement('button');eb.type='button';eb.textContent=em;eb.setAttribute('aria-label','Emoji '+em);eb.setAttribute('aria-pressed',String(kidEmoji(k)===em));if(kidEmoji(k)===em)eb.className='on';eb.onclick=()=>{k.emoji=em;save();emRow.querySelectorAll('button').forEach(x=>{x.classList.toggle('on',x===eb);x.setAttribute('aria-pressed',String(x===eb));});renderKids();};emRow.append(eb);});
   row.append(head,emLabel,emRow,bonus);$('kidsConfig').append(row);
  });
- $('defaultPoints').value=state.defaultPoints;$('chorePointsConfig').innerHTML='';
- state.chores.filter((c,i)=>c.enabled&&i<Number(tierRules().maxChores)).forEach(c=>{const row=document.createElement('div');row.className='config-row';const name=document.createElement('span');name.style.cssText='flex:1;font-size:13px;font-weight:750';name.textContent=c.name;const pts=document.createElement('input');pts.className='config-input short';pts.type='number';pts.min='0';pts.max='10000';pts.value=c.points;pts.dataset.chore=c.id;row.append(name,pts);$('chorePointsConfig').append(row);});
+ $('defaultPoints').value=state.defaultPoints;$('newChorePoints').value=state.defaultPoints;
  $('prizesConfig').innerHTML='';
  state.prizes.slice(0,Number(tierRules().maxPrizes)).forEach(p=>{const row=document.createElement('div');row.className='config-prize';const icon=document.createElement('button');icon.type='button';icon.className='prize-icon-btn';icon.value=p.icon||'🎁';icon.textContent=icon.value;icon.dataset.icon=p.id;icon.setAttribute('aria-label','Choose an icon for '+p.name);icon.addEventListener('click',()=>pickEmoji(icon.value,em=>{icon.value=em;icon.textContent=em;}));const name=document.createElement('input');name.className='config-input';name.value=p.name;name.maxLength=50;name.dataset.prize=p.id;const cost=document.createElement('input');cost.className='config-input';cost.type='number';cost.min='0';cost.max='100000';cost.value=p.cost;cost.dataset.cost=p.id;const del=document.createElement('button');del.className='mini-btn delete-btn remove-prize';del.textContent='×';del.title='Remove prize';del.onclick=()=>{state.prizes=state.prizes.filter(x=>x.id!==p.id);configure();};row.append(icon,name,cost,del);$('prizesConfig').append(row);});
 }
 function setConfigTab(name){document.querySelectorAll('[data-config-tab]').forEach(b=>{const on=b.dataset.configTab===name;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on));});document.querySelectorAll('[data-config-pane]').forEach(p=>p.classList.toggle('active',p.dataset.configPane===name));}
 document.querySelectorAll('[data-config-tab]').forEach(b=>b.addEventListener('click',()=>setConfigTab(b.dataset.configTab)));
-$('addForm').addEventListener('submit',e=>{e.preventDefault();if(!gateLimit('chores'))return;const inp=$('newChore'),name=inp.value.trim();if(!name)return;const chore={id:makeId(),name,enabled:true,points:state.defaultPoints};state.chores.push(chore);choreModes[chore.id]='shared';saveChoreModes();inp.value='';save();renderAll();inp.focus();});
+$('defaultPoints').addEventListener('input',()=>{$('newChorePoints').value=$('defaultPoints').value;});
+$('addForm').addEventListener('submit',e=>{e.preventDefault();if(!gateLimit('chores'))return;const inp=$('newChore'),name=inp.value.trim();if(!name)return;const pv=$('newChorePoints').value.trim();let pts=pv===''?Number(state.defaultPoints)||0:Math.round(Number(pv));if(!Number.isFinite(pts)||pts<0||pts>10000){toast('Points must be a number from 0 to 10000.');$('newChorePoints').focus();return;}const chore={id:makeId(),name,enabled:true,points:pts};$('newChorePoints').value=state.defaultPoints;state.chores.push(chore);choreModes[chore.id]='shared';saveChoreModes();inp.value='';save();renderAll();inp.focus();});
 $('addKidBtn').addEventListener('click',()=>{if(!gateLimit('kids'))return;const name=$('newKidName').value.trim();if(!name){toast('Enter a kid name first.');return;}const k={id:makeId(),name,points:0,completed:0,completedChores:[],pendingChoreId:null};saveActiveProfileTheme();state.kids.push(k);currentKidId=k.id;themeSettings={...themeDefaults};loadProfileTheme();$('newKidName').value='';configure();renderAll();});
 $('newPrizeIcon').addEventListener('click',()=>pickEmoji($('newPrizeIcon').value,em=>{$('newPrizeIcon').value=em;$('newPrizeIcon').textContent=em;}));
 $('addPrizeBtn').addEventListener('click',()=>{if(!gateLimit('prizes'))return;const name=$('newPrizeName').value.trim(),cost=Math.max(0,Number($('newPrizeCost').value)||0);if(!name){toast('Enter a prize name first.');return;}state.prizes.push({id:makeId(),name,cost,icon:$('newPrizeIcon').value||'🎁'});$('newPrizeIcon').value='🎁';$('newPrizeIcon').textContent='🎁';$('newPrizeName').value='';$('newPrizeCost').value='';configure();});
@@ -867,7 +938,7 @@ document.querySelectorAll('#textModeSeg button').forEach(b=>b.addEventListener('
 const previewBar=document.createElement('div');previewBar.className='preview-bar';
 previewBar.innerHTML='<span>Previewing your look</span><button class="mini-btn" id="previewBack" type="button"><svg class="ico" style="--ic:#f07a2e"><use href="#i-edit"/></svg> Keep Editing</button><button class="save-config" id="previewSave" type="button">Save Theme</button>';
 document.body.append(previewBar);
-function formTheme(){return {...themeSettings,background:$('themeBackground').value,customBackground:$('customBackground').value,wheelEmoji:iconId($('wheelEmoji').value),uiAccent:$('uiAccent').value,rimColor:$('rimColor').value,borderColor:$('borderColor').value,panelColor:$('panelColor').value,cardColor:$('cardColor').value,borderColor:$('borderColor').value,wheelAccent:$('wheelAccent').value,textMode:$('textMode').value};}
+function formTheme(){return {...themeSettings,background:$('themeBackground').value,customBackground:$('customBackground').value,wheelEmoji:iconId($('wheelEmoji').value),uiAccent:$('uiAccent').value,rimColor:$('rimColor').value,panelColor:$('panelColor').value,cardColor:$('cardColor').value,borderColor:$('borderColor').value,wheelAccent:$('wheelAccent').value,textMode:$('textMode').value};}
 function startPreview(){previewSettings=formTheme();applyTheme(previewSettings,true);drawWheel();$('themeBackdrop').style.display='none';previewBar.style.display='flex';document.body.classList.add('previewing');}
 function endPreview(){previewSettings=null;previewBar.style.display='none';document.body.classList.remove('previewing');applyTheme();drawWheel();}
 $('previewThemeBtn').addEventListener('click',startPreview);
@@ -881,12 +952,12 @@ $('saveTheme').addEventListener('click',saveThemeSettings);
  $('previewEffect').addEventListener('click',()=>{if(window.FX)FX.play($('celebrationEffect').value);});
 $('previewCelebration').addEventListener('click',()=>{if(muted){toast('Sound is off. Turn it on with the speaker button.');return;}previewCelebration();});
 $('restorePurchasesBtn').addEventListener('click',restorePurchases);
-$('parentalGateSubmit').addEventListener('click',confirmPremiumUpgrade);
-$('parentalMathAnswer').addEventListener('keydown',e=>{if(e.key==='Enter')confirmPremiumUpgrade();});
+$('parentalGateSubmit').addEventListener('click',submitMathGate);
+$('parentalMathAnswer').addEventListener('keydown',e=>{if(e.key==='Enter')submitMathGate();});
 $('parentAuthSubmit').addEventListener('click',authenticateParent);
 $('parentPinInput').addEventListener('keydown',e=>{if(e.key==='Enter')authenticateParent();});
 $('saveParentPinBtn').addEventListener('click',saveParentPin);
-$('pinToggle').addEventListener('change',()=>{if($('pinToggle').checked){pinSetupOpen=true;}else{pinSetupOpen=false;try{localStorage.removeItem(PARENT_PIN_KEY);}catch(e){}toast('PIN removed. Configure no longer asks for a PIN.');}renderParentSettings();if(pinSetupOpen)$('newParentPin').focus();});
+$('pinToggle').addEventListener('change',()=>{if($('pinToggle').checked){pinSetupOpen=true;}else{pinSetupOpen=false;try{StorageAdapter.removeItem(PARENT_PIN_KEY);}catch(e){}toast('PIN removed. Configure no longer asks for a PIN.');}renderParentSettings();if(pinSetupOpen)$('newParentPin').focus();});
 $('testPremiumToggle').addEventListener('change',()=>{
  if(!Billing.dev())return;
  setPremiumStatus($('testPremiumToggle').checked);renderAll();applyFeatureLocks();renderParentSettings();
@@ -894,34 +965,78 @@ $('testPremiumToggle').addEventListener('change',()=>{
 });
 $('parentRestoreBtn').addEventListener('click',restorePurchases);
 $('parentUnlockBtn').addEventListener('click',()=>showUpgrade('Unlock every Premium option and remove all limits.'));
-$('privacyBtn').addEventListener('click',openPrivacy);
- const doReset=()=>requestParentAccess(()=>{const k=kid();if(!k||(!(k.completedChores||[]).length&&!sharedDone.size)){toast('No completed chores to reset.');return;}k.completedChores=[];sharedDone.clear();saveSharedCompleted();state.kids.forEach(player=>{if(player.pendingChoreId&&!activeForKid(player).some(c=>c.id===player.pendingChoreId))player.pendingChoreId=null;});k.pendingChoreId=null;selectedId=null;save();resetResult();renderAll();toast('This player’s personal chores and all shared chores are back on the wheel!');});
+$('privacyBtn').addEventListener('click',()=>requireParent('Parents only: solve this to open the privacy policy.',openPrivacy));
+ const doReset=()=>requestParentAccess(()=>{const k=kid();if(!k||(!(k.completedChores||[]).length&&!sharedDone.size&&!Object.keys(lastDone).length)){toast('No completed chores to reset.');return;}k.completedChores=[];lastDone={};saveLastDone();sharedDone.clear();saveSharedCompleted();state.kids.forEach(player=>{if(player.pendingChoreId&&!activeForKid(player).some(c=>c.id===player.pendingChoreId))player.pendingChoreId=null;});k.pendingChoreId=null;selectedId=null;save();resetResult();renderAll();toast('This player’s personal chores and all shared chores are back on the wheel!');});
 const AUTORESET_KEY='choreBoard.autoReset.v1',LASTRESET_KEY='choreBoard.lastReset.v1';
-function autoResetOn(){try{return localStorage.getItem(AUTORESET_KEY)!=='0';}catch(e){return true;}}
+function autoResetOn(){try{return StorageAdapter.getItem(AUTORESET_KEY)!=='0';}catch(e){return true;}}
 function checkMidnightReset(){
- let today=dayKey(new Date()),last=null;try{last=localStorage.getItem(LASTRESET_KEY);}catch(e){}
+ let today=dayKey(new Date()),last=null;try{last=StorageAdapter.getItem(LASTRESET_KEY);}catch(e){}
  if(last===today)return;
- try{localStorage.setItem(LASTRESET_KEY,today);}catch(e){}
- if(!last||!autoResetOn())return;
+ try{StorageAdapter.setItem(LASTRESET_KEY,today);}catch(e){}
+ if(!last)return;
+ if(Object.keys(lastDone).length)renderAll();
+ if(!autoResetOn())return;
  const any=state.kids.some(k=>(k.completedChores||[]).length||k.pendingChoreId)||sharedDone.size;if(!any)return;
  state.kids.forEach(k=>{k.completedChores=[];k.pendingChoreId=null;});sharedDone.clear();saveSharedCompleted();selectedId=null;save();resetResult();renderAll();toast('New day! Chores are back on the wheel.');
 }
-checkMidnightReset();setInterval(checkMidnightReset,30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkMidnightReset();});
+(window.CloudSync?CloudSync.whenReady():Promise.resolve()).then(()=>{checkMidnightReset();setInterval(checkMidnightReset,30000);});document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkMidnightReset();});
 $('autoResetToggle').checked=autoResetOn();
-$('autoResetToggle').addEventListener('change',()=>{try{localStorage.setItem(AUTORESET_KEY,$('autoResetToggle').checked?'1':'0');}catch(e){}toast($('autoResetToggle').checked?'Chores will reset every midnight.':'Automatic midnight reset is off.');});
+$('autoResetToggle').addEventListener('change',()=>{try{StorageAdapter.setItem(AUTORESET_KEY,$('autoResetToggle').checked?'1':'0');}catch(e){}toast($('autoResetToggle').checked?'Chores will reset every midnight.':'Automatic midnight reset is off.');});
 $('resetBtn').addEventListener('click',()=>{const k=kid();$('confirmText').textContent=(k?k.name+'’s finished chores and all shared chores':'Finished chores')+' will go back on the wheel. Points you already earned are kept.';open('confirmBackdrop');});
 $('confirmCancel').addEventListener('click',()=>close('confirmBackdrop'));
 $('confirmReset').addEventListener('click',()=>{close('confirmBackdrop');doReset();});
 $('wheelTab').addEventListener('click',()=>{['shopBackdrop','configBackdrop','themeBackdrop'].forEach(i=>{if($(i).style.display==='flex')close(i);});});
 $('shopTab').addEventListener('click',()=>{renderShop();open('shopBackdrop');});
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>close(b.dataset.close)));
+/* ---------- Cloud sync hooks (optional parent account; see cloud-sync.js) ---------- */
+function reloadFromStorage(){
+ const obj=k=>{try{const r=JSON.parse(StorageAdapter.getItem(k));return r&&typeof r==='object'&&!Array.isArray(r)?r:{};}catch(e){return {};}};
+ state=loadState();
+ choreRepeat=obj(REPEAT_KEY);lastDone=obj(LASTDONE_KEY);choreModes=obj(CHORE_MODE_KEY);themesByKid=obj(THEME_KEY);
+ sharedDone=new Map(Object.entries(obj(SHARED_DONE_KEY)).map(([id,k])=>[String(id),String(k)]));
+ if(!state.kids.some(k=>k.id===currentKidId))currentKidId=state.kids[0]?.id||null;
+ const k=kid();if(selectedId&&!activeForKid(k).some(c=>c.id===selectedId))selectedId=null;
+ try{$('autoResetToggle').checked=autoResetOn();}catch(e){}
+ loadProfileTheme();renderAll();try{renderParentSettings();}catch(e){}
+ checkMidnightReset();
+}
+function syncCanApply(){const cfg=$('configBackdrop');return !spinning&&!(cfg&&cfg.style.display==='flex');}
+$('accountBtn').addEventListener('click',()=>requireParent('Parents only: solve this to manage the parent account.',()=>CloudSync.openAccount()));
+
+/* ---------- Forgot PIN: verified through the parent account ---------- */
+function pinResetVerified(){
+ StorageAdapter.removeItem(PARENT_PIN_KEY);
+ parentAuthenticated=true;const action=pendingParentAction;pendingParentAction=null;
+ close('parentAuthBackdrop');try{renderParentSettings();}catch(e){}
+ toast('PIN removed on all your devices. You can set a new one in Configure → Parent.');
+ if(action)action();
+}
+$('forgotPinBtn').addEventListener('click',()=>{
+ const cs=window.CloudSync,signed=!!(cs&&cs.isLinkedSignedIn&&cs.isLinkedSignedIn());
+ $('forgotPinBtn').hidden=true;$('pinRecover').hidden=false;
+ $('pinRecoverAccount').hidden=!signed;$('pinRecoverNoAccount').hidden=signed;
+ if(signed){$('pinRecoverEmail').textContent=cs.currentEmail()||'your parent account';$('pinRecoverGoogle').hidden=!cs.usesGoogle();$('pinRecoverPassBtn').hidden=!cs.usesPassword();$('pinRecoverPass').hidden=!cs.usesPassword();}
+});
+$('pinRecoverPassBtn').addEventListener('click',async()=>{
+ const pw=$('pinRecoverPass').value;if(!pw){$('pinRecoverMsg').textContent='Enter your parent account password.';return;}
+ $('pinRecoverMsg').textContent='Checking…';
+ const err=await CloudSync.confirmPassword(pw);
+ if(err){$('pinRecoverMsg').textContent='That password is not correct. Try again.';return;}
+ $('pinRecoverPass').value='';$('pinRecoverMsg').textContent='';pinResetVerified();
+});
+$('pinRecoverGoogle').addEventListener('click',async()=>{
+ $('pinRecoverMsg').textContent='Finish signing in with Google, then come back here.';
+ const err=await CloudSync.confirmWithGoogle();if(err)$('pinRecoverMsg').textContent=err;
+});
+if(window.CloudSync)CloudSync.init({adapter:StorageAdapter,toast,open,close,reload:reloadFromStorage,canApply:syncCanApply,pinResetVerified});
+
 document.querySelectorAll('.modal-backdrop').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)close(m.id);}));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeColorPop();if(previewSettings)endPreview();document.querySelectorAll('.modal-backdrop').forEach(m=>close(m.id));}});
-$('volume').addEventListener('input',()=>{$('volumeValue').textContent=$('volume').value+'%';try{localStorage.setItem('choreBoard.volume',$('volume').value);}catch(e){}});
+$('volume').addEventListener('input',()=>{$('volumeValue').textContent=$('volume').value+'%';try{StorageAdapter.setItem('choreBoard.volume',$('volume').value);}catch(e){}});
 function renderMute(){const b=$('muteBtn');b.setAttribute('aria-pressed',String(muted));b.title=muted?'Sound is off — tap to turn on':'Sound is on — tap to mute';b.classList.toggle('off',muted);b.innerHTML='<svg class="ico"><use href="#i-'+(muted?'mute':'volume')+'"/></svg>';$('soundOn').checked=!muted;}
-function setMuted(m){muted=m;try{localStorage.setItem('choreBoard.muted',m?'1':'0');}catch(e){}renderMute();if(!m)ensureAudio();toast(m?'Sound off':'Sound on');}
+function setMuted(m){muted=m;try{StorageAdapter.setItem('choreBoard.muted',m?'1':'0');}catch(e){}renderMute();if(!m)ensureAudio();toast(m?'Sound off':'Sound on');}
 $('muteBtn').addEventListener('click',()=>setMuted(!muted));$('soundOn').addEventListener('change',()=>setMuted(!$('soundOn').checked));
-try{muted=localStorage.getItem('choreBoard.muted')==='1';const sv=localStorage.getItem('choreBoard.volume');if(sv!==null&&sv!=='')$('volume').value=Math.max(0,Math.min(100,Number(sv)||0));}catch(e){}
+try{muted=StorageAdapter.getItem('choreBoard.muted')==='1';const sv=StorageAdapter.getItem('choreBoard.volume');if(sv!==null&&sv!=='')$('volume').value=Math.max(0,Math.min(100,Number(sv)||0));}catch(e){}
 $('volumeValue').textContent=$('volume').value+'%';renderMute();
 /* Real recordings (Premium): list clips you are licensed to use in sounds/manifest.json and they appear under "Real Recordings". */
 if(typeof fetch==='function'&&location.protocol.indexOf('http')===0)fetch('sounds/manifest.json').then(r=>r.ok?r.json():[]).catch(()=>[]).then(list=>{
@@ -939,14 +1054,14 @@ if(typeof fetch==='function'&&location.protocol.indexOf('http')===0)fetch('sound
 hidePopNow();selectedId=activeForKid(kid()).some(c=>c.id===kid()?.pendingChoreId)?kid().pendingChoreId:null;loadProfileTheme();renderAll();if(selectedId){const c=state.chores.find(x=>x.id===selectedId);$('resultKicker').textContent='Your Saved Task';$('resultText').textContent=c.name;$('resultHint').textContent=`Complete it to earn ${c.points} points!`;}
 /* ---- First-time instructions ---- */
 const INTRO_KEY='choreBoard.seenIntro.v1',SPUN_KEY='choreBoard.spun.v1';
-function markIntroSeen(){try{localStorage.setItem(INTRO_KEY,'1');}catch(e){}}
-function markSpun(){try{localStorage.setItem(SPUN_KEY,'1');}catch(e){}const c=$('wheelCenter');if(c)c.classList.remove('nudge');}
+function markIntroSeen(){try{StorageAdapter.setItem(INTRO_KEY,'1');}catch(e){}}
+function markSpun(){try{StorageAdapter.setItem(SPUN_KEY,'1');}catch(e){}const c=$('wheelCenter');if(c)c.classList.remove('nudge');}
 $('introGo').addEventListener('click',()=>close('introBackdrop'));
 function showIntro(){const f=$('introPinForgot');if(f)f.hidden=!getParentPin();open('introBackdrop');}
 $('helpBtn').addEventListener('click',showIntro);
 try{
- if(localStorage.getItem(SPUN_KEY)!=='1')$('wheelCenter').classList.add('nudge');
- if(localStorage.getItem(INTRO_KEY)!=='1')setTimeout(()=>{if(localStorage.getItem(INTRO_KEY)!=='1')showIntro();},1700);
+ if(StorageAdapter.getItem(SPUN_KEY)!=='1')$('wheelCenter').classList.add('nudge');
+ if(StorageAdapter.getItem(INTRO_KEY)!=='1')setTimeout(()=>{if(StorageAdapter.getItem(INTRO_KEY)!=='1')showIntro();},1700);
 }catch(e){}
 Billing.init().then(ok=>{if(ok){renderAll();applyFeatureLocks();}});
 })();
