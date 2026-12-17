@@ -464,11 +464,6 @@ body.previewing header,body.previewing .kid-strip,body.previewing .layout,body.p
 #confirmBackdrop{z-index:22}
 
 /* Playful welcome: one card for the steps, parent guide folded in */
-.intro-hero{display:flex;justify-content:center;gap:14px;font-size:34px;margin:2px 0 4px}
-.intro-hero span{display:inline-block;animation:introBob 2.4s ease-in-out infinite}
-.intro-hero span:nth-child(2){animation-delay:.2s}.intro-hero span:nth-child(3){animation-delay:.4s}.intro-hero span:nth-child(4){animation-delay:.6s}
-@keyframes introBob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-6px) rotate(-6deg)}}
-@media (prefers-reduced-motion:reduce){.intro-hero span{animation:none}}
 .intro-head{text-align:center;justify-content:center}
 .intro-head h2{font-size:26px}
 .intro-head p{font-size:16px;margin-top:4px}
@@ -487,3 +482,6 @@ body.previewing header,body.previewing .kid-strip,body.previewing .layout,body.p
 .intro-card .parent-note li{font-size:14px}
 .intro-note{text-align:center}
 .emoji-more{font-size:13px!important;font-weight:850;padding:0 12px!important;width:auto!important}
+
+/* Welcome emojis: still, no animation */
+.intro-hero{display:flex;justify-content:center;gap:14px;font-size:34px;margin:2px 0 4px}
