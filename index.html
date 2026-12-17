@@ -70,7 +70,6 @@
     <button class="complete-btn" id="completeBtn" disabled><svg class="ico" style="--ic:#1f9e6e"><use href="#i-check"/></svg> Complete Chore &amp; Earn Points</button>
     <button class="manual-btn" id="manualSelectBtn" type="button"><svg class="ico" style="--ic:#7357e8"><use href="#i-pointer"/></svg> Manually Choose a Task</button>
    </div>
-   <button class="soft-btn reset-btn" id="resetBtn" type="button">↻ Reset Completed Chores</button>
   </section>
   <aside class="panel info-panel">
    <div class="score-title-row"><h2><svg class="ico" style="--ic:#d68a00"><use href="#i-trophy"/></svg> <span id="scoreKidName">Scoreboard</span></h2><button class="history-open-btn" id="choreHistoryBtn" type="button" aria-label="Open chore history" title="Chore history"><svg class="ico" style="--ic:#f07a2e"><use href="#i-clock"/></svg><span>History</span></button></div>
@@ -87,7 +86,7 @@
 </div>
 
 <div class="modal-backdrop" id="shopBackdrop"><section class="modal shop-modal" role="dialog" aria-modal="true" aria-label="Prize Shop"><button class="close shop-close" data-close="shopBackdrop" aria-label="Close prize shop">×</button>
- <div class="shop-panel shop-inner"><div class="shop-banner"><div class="shop-title"><span class="shop-badge"><svg class="ico" style="--ic:#fff"><use href="#i-gift"/></svg></span><div><h2>Prize Shop</h2><p>Trade your points for rewards</p></div></div><div class="balance"><span class="bal-label">You have</span><span class="bal-num"><svg class="ico"><use href="#i-star"/></svg> <span id="shopBalance">0</span></span><span class="bal-label">points</span></div></div><div class="prize-grid" id="prizeGrid"></div></div>
+ <div class="shop-panel shop-inner"><div class="shop-banner"><div class="shop-title"><span class="shop-badge"><svg class="ico" style="--ic:#fff"><use href="#i-gift"/></svg></span><div><h2>Prize Shop</h2><p>Trade your points for rewards from your parents</p></div></div><div class="balance"><span class="bal-label">You have</span><span class="bal-num"><svg class="ico"><use href="#i-star"/></svg> <span id="shopBalance">0</span></span><span class="bal-label">points</span></div></div><div class="prize-grid" id="prizeGrid"></div></div>
 </section></div>
 <div class="modal-backdrop" id="confirmBackdrop"><section class="modal confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle"><h2 id="confirmTitle">Reset completed chores?</h2><p id="confirmText">This puts finished chores back on the wheel.</p><div class="confirm-actions"><button class="manual-btn" id="confirmCancel" type="button">Cancel</button><button class="save-config danger" id="confirmReset" type="button">Yes, reset</button></div></section></div>
 <nav class="tabs app-nav" aria-label="Main sections">
@@ -98,26 +97,32 @@
  <button class="tab nav-action" id="configureBtn" type="button"><span class="tab-icon"><svg class="ico" style="--ic:#1c9bc4"><use href="#i-drop"/></svg></span><span class="tab-label">Customize</span></button>
 </nav>
 <div class="modal-backdrop" id="introBackdrop"><section class="modal intro-modal" role="dialog" aria-modal="true" aria-labelledby="introTitle"><button class="close" data-close="introBackdrop" aria-label="Close">×</button>
- <div class="modal-head"><div><h2 id="introTitle">Welcome to ChoreBoard Wheel!</h2><p>Chores are a game. Here is how to play:</p></div></div>
- <ol class="intro-steps">
-  <li><span class="intro-num">1</span><div><strong>Tap the middle of the wheel</strong> to spin and pick a chore. You can also tap <em>Manually Choose a Task</em>.</div></li>
-  <li><span class="intro-num">2</span><div><strong>Do the chore</strong>, then tap the big green <strong>Complete</strong> button to earn points.</div></li>
-  <li><span class="intro-num">3</span><div><strong>Spend your points</strong> on rewards in the <strong>Prizes</strong> tab.</div></li>
- </ol>
- <div class="parent-note"><h3><svg class="ico" style="--ic:#4c6ef5"><use href="#i-lock"/></svg> Note to parents</h3>
-  <ul>
+ <div class="intro-hero" aria-hidden="true"><span>🎡</span><span>💪</span><span>⭐</span><span>🎁</span></div>
+ <div class="modal-head intro-head"><div><h2 id="introTitle">Welcome to ChoreBoard Wheel!</h2><p>Chores just turned into a game. Ready, set, <strong>spin!</strong></p></div></div>
+ <div class="intro-card">
+  <ol class="intro-steps">
+   <li><span class="intro-emoji" aria-hidden="true">🎡</span><div><strong>Spin it!</strong> Tap the middle of the wheel and watch it go. Wherever it stops, that's your chore! (Or tap <em>Manually Choose a Task</em>.)</div></li>
+   <li><span class="intro-emoji" aria-hidden="true">💪</span><div><strong>Crush it!</strong> Do the chore, then smash the big green <strong>Complete</strong> button to grab your points.</div></li>
+   <li><span class="intro-emoji" aria-hidden="true">🎁</span><div><strong>Cash it in!</strong> Save up points and trade them for prizes in the <strong>Prizes</strong> tab. Your grown-ups hand out the goodies!</div></li>
+  </ol>
+  <details class="parent-note">
+   <summary><span aria-hidden="true">👋</span> Psst, grown-ups! Tap here for the parent guide</summary>
+   <ul>
+   <li><strong>Prizes come from you.</strong> ChoreBoard Wheel only keeps track of points. The prizes in the Prize Shop are rewards that you, the parent, choose and give. The app doesn't buy, send or pay for any prize, money or gift card.</li>
    <li><strong>Make it yours.</strong> The chores and prizes here are a starter template. Change, delete or add your own, and set the points for each one. The starter prizes use <strong>100 points = $10</strong> as a guide.</li>
    <li><strong>Configure</strong> is where you add players, chores and prizes. Each chore shows its points next to its name. Set the points when you add a chore, or tap <em>Edit</em> to change its name or points. To give a bonus or take points away, open <em>Configure</em>, go to <em>Players</em>, change the number under <em>Current points</em>, and press <em>Save Settings</em>.</li>
    <li><strong>Customize</strong> changes the colors, wheel, sounds and animations. Each player can have their own look.</li>
-   <li><strong>How often a chore comes back.</strong> In <em>Configure &rarr; Chores</em>, each chore has a <em>Comes back</em> setting, from every day to once a month. The count starts from the last time it was done, so a chore set to every 3 days returns 3 days after it was finished.</li>
-   <li><strong>Daily reset.</strong> Chores set to <em>Every day</em> go back on the wheel every midnight, and points are kept. You can turn this off in <em>Configure &rarr; Parent</em>, or press <em>Reset</em> yourself at any time.</li>
-   <li><strong>Parent PIN (optional).</strong> A 4-digit PIN locks <em>Configure</em>, the <em>Reset</em> button and the parent account screens, so kids can't change points, chores or prizes. Kids can still spin, finish chores, spend points on prizes and change their colors in <em>Customize</em>. To turn it on, go to <em>Configure &rarr; Parent</em>. If you're signed in to a parent account, the same PIN works on all your synced devices.</li>
+   <li><strong>Chore frequency.</strong> In <em>Configure &rarr; Chores</em>, each chore has a <em>Frequency</em>, from every day to once a month. It counts from the last time the chore was done, so a chore set to every 3 days returns 3 days after it was finished.</li>
+   <li><strong>Resetting chores.</strong> Daily chores (frequency <em>Every day</em>) go back on the wheel automatically every midnight, and points are kept. Chores with a longer frequency come back on their own schedule. In <em>Configure &rarr; Parent</em> you can turn off the midnight reset, or reset right away: <em>Reset daily chores</em> brings back only the every-day chores, and <em>Reset all chores</em> brings back every chore, including ones waiting on their frequency.</li>
+   <li><strong>Parent PIN (optional).</strong> A 4-digit PIN locks <em>Configure</em> (including chore resets) and the parent account screens, so kids can't change points, chores or prizes. Kids can still spin, finish chores, spend points on prizes and change their colors in <em>Customize</em>. To turn it on, go to <em>Configure &rarr; Parent</em>. If you're signed in to a parent account, the same PIN works on all your synced devices.</li>
    <li><strong>If you forget your PIN.</strong> On a device that's signed in to your parent account, tap <em>Forgot PIN?</em> on the PIN screen and confirm your account password (or sign in with Google again). The PIN is removed on all your devices, and you can set a new one. On a device that isn't signed in, a forgotten PIN can't be recovered, so write it down.</li>
    <li id="introPinForgot" hidden><strong>No parent account on this device?</strong> The only fix for a forgotten PIN is clearing the app's data, which erases all players, chores, prizes, points and history. On Android: Settings &rarr; Apps &rarr; ChoreBoard Wheel &rarr; Storage &rarr; Clear data. The app then starts over with the starter chores and prizes.</li>
    <li><strong>Private by default.</strong> Without an account, everything stays on this device. To share one family across several phones and tablets, a parent can sign in under <em>Configure &rarr; Parent &rarr; Parent account</em>. Kids never get an account; use nicknames for players.</li>
-  </ul></div>
- <button class="save-config intro-go" id="introGo" type="button">Let's go!</button>
- <p class="config-note intro-note">You can read this again any time with the <strong>?</strong> button on the wheel.</p>
+  </ul>
+  </details>
+ </div>
+ <button class="save-config intro-go" id="introGo" type="button">Let's spin! 🎉</button>
+ <p class="config-note intro-note">Need a reminder? Tap the <strong>?</strong> on the wheel any time.</p>
 </section></div>
 <div class="result-pop" id="resultPop" hidden><div class="pop-card" role="dialog" aria-modal="true" aria-label="Your chore">
  <div class="pop-kicker" id="popKicker">Your chore is…</div><div class="pop-text" id="popText"></div><div class="pop-meta" id="popMeta"></div>
@@ -150,6 +155,7 @@
  <div class="modal-section" id="acctOut" hidden>
   <input class="config-input" id="acctEmail" type="email" autocomplete="email" placeholder="Parent email" aria-label="Parent email">
   <input class="config-input" id="acctPass" type="password" autocomplete="current-password" placeholder="Password (at least 8 characters)" aria-label="Password" style="margin-top:8px">
+  <label class="acct-adult"><input type="checkbox" id="acctAdult"> I am a parent or guardian, 18 or older. <span class="config-note">(Needed to create an account.)</span></label>
   <div class="acct-btns"><button class="save-config" id="acctSignIn" type="button">Sign in</button><button class="mini-btn" id="acctSignUp" type="button">Create account</button><button class="mini-btn" id="acctForgot" type="button">Forgot password?</button></div>
   <div class="acct-or"><span>or</span></div>
   <button class="mini-btn google-btn" id="acctGoogle" type="button"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.8 6C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7A14.6 14.6 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.8-6A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.7l7.9-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6C6.6 42.6 14.6 48 24 48z"/></svg> Continue with Google</button>
@@ -199,11 +205,10 @@
   <button class="config-tab" type="button" role="tab" aria-selected="false" data-config-tab="parent"><svg class="ico"><use href="#i-lock"/></svg> Parent</button>
  </div>
  <div class="config-pane active" data-config-pane="players"><h3><svg class="ico" style="--ic:#4c6ef5"><use href="#i-users"/></svg> Kids / Players</h3><p class="config-note">Change player names, pick an emoji for each player, and set their current point balance. Changes are saved when you click Save settings.</p><div class="add-row"><input id="newKidName" maxlength="24" placeholder="New kid's name"><button class="add-btn" id="addKidBtn" type="button">＋ Add Kid</button></div><div id="kidsConfig"></div></div>
- <div class="config-pane" data-config-pane="chores"><h3><svg class="ico" style="--ic:#a45ce8"><use href="#i-list"/></svg> Chores</h3><p class="config-note">Add, edit, delete, or switch chores on and off. Set each chore to Individual or Shared, and choose how often it comes back. Chore changes save automatically.</p>
-  <div class="config-row"><label for="defaultPoints" style="flex:1;font-weight:750">Default points for new chores</label><input class="config-input short" id="defaultPoints" type="number" min="0" max="10000"></div>
+ <div class="config-pane" data-config-pane="chores"><h3><svg class="ico" style="--ic:#a45ce8"><use href="#i-list"/></svg> Chores</h3><p class="config-note">Add, edit, delete, or switch chores on and off. Set each chore to Individual or Shared, and choose its frequency. Chore changes save automatically.</p>
   <form class="add-row chore-add-row" id="addForm"><input id="newChore" maxlength="70" placeholder="Add a chore (e.g. Feed the dog)" autocomplete="off" aria-label="New chore name"><label class="pts-field"><input id="newChorePoints" class="config-input short" type="number" min="0" max="10000" inputmode="numeric" aria-label="Points for the new chore"><span>pts</span></label><button class="add-btn">＋ Add Chore</button></form>
   <div class="manager-count" id="managerCount"></div><div class="chore-list" id="choreList"></div></div>
- <div class="config-pane" data-config-pane="prizes"><h3><svg class="ico" style="--ic:#ec659e"><use href="#i-gift"/></svg> Prize Shop</h3><p class="config-note">Add rewards and set how many points each one costs.</p><div class="add-row"><button class="prize-icon-btn" id="newPrizeIcon" type="button" value="🎁" aria-label="Choose an icon for the new prize">🎁</button><input id="newPrizeName" maxlength="50" placeholder="Prize name (e.g. Pick movie night)"><input id="newPrizeCost" class="config-input" style="max-width:105px" type="number" min="0" placeholder="Cost"><button class="add-btn" id="addPrizeBtn" type="button">＋ Add Prize</button></div><div id="prizesConfig"></div></div>
+ <div class="config-pane" data-config-pane="prizes"><h3><svg class="ico" style="--ic:#ec659e"><use href="#i-gift"/></svg> Prize Shop</h3><p class="config-note">Add rewards and set how many points each one costs. You provide these rewards yourself: the app only tracks points and never buys or delivers prizes.</p><div class="add-row"><button class="prize-icon-btn" id="newPrizeIcon" type="button" value="🎁" aria-label="Choose an icon for the new prize">🎁</button><input id="newPrizeName" maxlength="50" placeholder="Prize name (e.g. Pick movie night)"><input id="newPrizeCost" class="config-input" style="max-width:105px" type="number" min="0" placeholder="Cost"><button class="add-btn" id="addPrizeBtn" type="button">＋ Add Prize</button></div><div id="prizesConfig"></div></div>
  <div class="config-pane" data-config-pane="sound"><h3>Sound</h3><p class="config-note">Volume applies to spin sounds and celebration sounds. You can also mute from the speaker button on the wheel.</p>
   <div class="config-row"><label for="soundOn" style="flex:1;font-weight:750">Sound Effects</label><input id="soundOn" type="checkbox" role="switch" aria-label="Sound effects"></div>
   <div class="config-row"><span style="font-weight:750">Volume</span><input id="volume" type="range" min="0" max="100" value="75" aria-label="Sound volume" style="flex:1;accent-color:var(--purple)"><strong id="volumeValue" style="min-width:42px;text-align:right">75%</strong></div></div>
@@ -211,7 +216,13 @@
   <div class="config-row"><label for="pinToggle" style="flex:1;font-weight:750">Require a PIN to open Configure</label><input id="pinToggle" type="checkbox" role="switch" aria-label="Require a PIN to open Configure"></div>
   <div class="config-row" id="pinSetRow" style="display:none"><input class="config-input" id="newParentPin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" pattern="[0-9]{4}" placeholder="4-digit PIN" aria-label="New 4-digit PIN"><button class="mini-btn" id="saveParentPinBtn" type="button">Save PIN</button></div>
   <p class="config-note" id="pinStatus">No PIN is set. Anyone can open Configure.</p>
-  <div class="config-row"><label for="autoResetToggle" style="flex:1;font-weight:750">Reset finished chores every midnight</label><input id="autoResetToggle" type="checkbox" role="switch" aria-label="Reset finished chores every midnight"></div>
+  <div class="reset-box">
+   <div style="font-weight:800;font-size:16px">Reset chores</div>
+   <p class="config-note" style="margin:4px 0 10px">Puts finished chores back on the wheel for every player. Points and history are kept.</p>
+   <div class="config-row" style="margin:0 0 10px"><label for="autoResetToggle" style="flex:1;font-weight:750">Reset daily chores every midnight</label><input id="autoResetToggle" type="checkbox" role="switch" aria-label="Reset daily chores every midnight"></div>
+   <div class="reset-actions"><button class="mini-btn" id="resetDailyBtn" type="button">↻ Reset daily chores now</button><button class="mini-btn" id="resetAllBtn" type="button">↻ Reset all chores now</button></div>
+   <p class="config-note" style="margin:8px 0 0"><strong>Daily chores</strong> are chores with a frequency of <em>Every day</em>. <strong>All chores</strong> also brings back chores that are waiting on their frequency, such as a weekly chore finished yesterday.</p>
+  </div>
   <div class="config-row" id="premiumStateRow"><span style="flex:1;font-weight:750">ChoreBoard Wheel Premium</span><strong id="premiumState">Free version</strong></div>
   <div class="config-row" id="unlockRow"><span style="flex:1;font-weight:750">Get all Premium features</span><button class="mini-btn unlock-btn" id="parentUnlockBtn" type="button"><svg class="ico"><use href="#i-lock"/></svg> Unlock Premium</button></div>
   <div class="config-row" id="restoreRow"><span style="flex:1;font-weight:750">Already purchased Premium?</span><button class="mini-btn" id="parentRestoreBtn" type="button">Restore Purchases</button></div>

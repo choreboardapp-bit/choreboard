@@ -454,3 +454,36 @@ body.previewing header,body.previewing .kid-strip,body.previewing .layout,body.p
 .config-tab{font-size:15px;padding:10px 15px}
 .config-row>label,.config-row>span,.account-row>div>div:first-child{font-size:16px}
 .config-note{font-size:14px}
+
+.reset-box{margin:10px 0;padding:14px;border-radius:16px;background:#fff;border:1.5px solid #e8e1fa}
+.reset-actions{display:flex;gap:8px;flex-wrap:wrap}
+.reset-actions .mini-btn{flex:1 1 150px;padding:10px;font-weight:850}
+.acct-adult{display:flex;gap:8px;align-items:flex-start;margin-top:10px;font-size:14px;font-weight:750;line-height:1.35}
+.acct-adult input{margin-top:3px;width:18px;height:18px;flex:0 0 auto}
+.acct-adult .config-note{display:block;margin:0;font-weight:600}
+#confirmBackdrop{z-index:22}
+
+/* Playful welcome: one card for the steps, parent guide folded in */
+.intro-hero{display:flex;justify-content:center;gap:14px;font-size:34px;margin:2px 0 4px}
+.intro-hero span{display:inline-block;animation:introBob 2.4s ease-in-out infinite}
+.intro-hero span:nth-child(2){animation-delay:.2s}.intro-hero span:nth-child(3){animation-delay:.4s}.intro-hero span:nth-child(4){animation-delay:.6s}
+@keyframes introBob{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-6px) rotate(-6deg)}}
+@media (prefers-reduced-motion:reduce){.intro-hero span{animation:none}}
+.intro-head{text-align:center;justify-content:center}
+.intro-head h2{font-size:26px}
+.intro-head p{font-size:16px;margin-top:4px}
+.intro-card{margin:14px 0 12px;border-radius:20px;background:color-mix(in srgb,var(--purple) 8%,#fff);border:2px solid color-mix(in srgb,var(--purple) 22%,#fff);overflow:hidden}
+.intro-steps{list-style:none;margin:0!important;padding:6px 14px!important;display:block!important}
+.intro-steps li{display:flex!important;gap:12px;align-items:flex-start;padding:12px 2px!important;background:none!important;border:0!important;border-radius:0!important;border-bottom:2px dashed color-mix(in srgb,var(--purple) 20%,#fff)!important;font-size:16px;line-height:1.4;color:#292443}
+.intro-steps li:last-child{border-bottom:0!important}
+.intro-emoji{flex:0 0 42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:24px;background:#fff;box-shadow:0 3px 0 color-mix(in srgb,var(--purple) 25%,#fff)}
+.intro-steps li:nth-child(2) .intro-emoji{transform:rotate(-4deg)}.intro-steps li:nth-child(3) .intro-emoji{transform:rotate(4deg)}
+.intro-card .parent-note{margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:color-mix(in srgb,var(--purple) 4%,#fff)!important;border-top:2px solid color-mix(in srgb,var(--purple) 20%,#fff)!important}
+.intro-card .parent-note summary{cursor:pointer;list-style:none;padding:13px 16px;font-weight:850;font-size:15px;color:var(--purple-ink,#4b3aa8);display:flex;gap:8px;align-items:center}
+.intro-card .parent-note summary::-webkit-details-marker{display:none}
+.intro-card .parent-note summary::after{content:'▾';margin-left:auto;transition:transform .2s}
+.intro-card .parent-note[open] summary::after{transform:rotate(180deg)}
+.intro-card .parent-note ul{padding:0 16px 14px 34px!important;margin:0}
+.intro-card .parent-note li{font-size:14px}
+.intro-note{text-align:center}
+.emoji-more{font-size:13px!important;font-weight:850;padding:0 12px!important;width:auto!important}

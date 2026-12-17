@@ -240,6 +240,7 @@ window.CloudSync = (() => {
       msg('');
     });
     $('acctSignUp').onclick = () => guard(async () => {
+      if (!$('acctAdult').checked) return msg('Only a parent or guardian (18 or older) can create an account. Tick the box above to confirm.');
       const c = creds(); if (!c.email || c.password.length < 8) return msg('Enter your email and a password of at least 8 characters.');
       msg('Creating your parent account…');
       const { data, error } = await sb.auth.signUp({ ...c, options: { emailRedirectTo: WEB_APP_URL } }); if (error) throw error;
@@ -250,7 +251,10 @@ window.CloudSync = (() => {
       const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: WEB_APP_URL }); if (error) throw error;
       msg('If that email has an account, a reset link is on its way. Open it on any device to choose a new password.');
     });
-    $('acctGoogle').onclick = () => guard(startGoogle);
+    $('acctGoogle').onclick = () => guard(async () => {
+      if (!$('acctAdult').checked) return msg('Only a parent or guardian (18 or older) can use a parent account. Tick the box above to confirm.');
+      await startGoogle();
+    });
     $('acctSyncNow').onclick = () => guard(async () => { msg('Syncing…'); await pull(); msg('Up to date.'); });
     $('acctSignOut').onclick = () => guard(async () => {
       if (ls.get(DIRTY_KEY) === '1') await push();
