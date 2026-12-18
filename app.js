@@ -620,7 +620,7 @@ function loadState(){
  return {kids:[{id:makeId(),name:'Kid 1',points:0,completed:0,completedChores:[],pendingChoreId:null}],chores:chores,defaultPoints:10,prizes:defaultPrizes.map(p=>({...p})),history:[]};
 }
 function normalizeState(s){
- return {kids:s.kids.map(k=>({id:String(k.id||makeId()),name:String(k.name||'Kid'),points:Math.max(0,Number(k.points)||0),completed:Math.max(0,Number(k.completed)||0),completedChores:Array.isArray(k.completedChores)?k.completedChores.map(String):[],pendingChoreId:k.pendingChoreId?String(k.pendingChoreId):null,emoji:typeof k.emoji==='string'?k.emoji.slice(0,8):''})),
+ return {kids:s.kids.map(k=>({id:String(k.id||makeId()),name:String(k.name||'Kid'),points:Math.max(0,Number(k.points)||0),completed:Math.max(0,Number(k.completed)||0),completedChores:Array.isArray(k.completedChores)?k.completedChores.map(String):[],pendingChoreId:k.pendingChoreId?String(k.pendingChoreId):null,emoji:typeof k.emoji==='string'?k.emoji.slice(0,8):'',...(k.goalPrizeId?{goalPrizeId:String(k.goalPrizeId)}:{})})),
  chores:s.chores.map(c=>({id:String(c.id||makeId()),name:String(c.name||'Chore'),enabled:c.enabled!==false,points:Math.max(0,Number(c.points??s.defaultPoints??10)||0)})),
  defaultPoints:Math.max(0,Number(s.defaultPoints??10)||0),
  prizes:Array.isArray(s.prizes)?s.prizes.map(p=>({id:String(p.id||makeId()),name:String(p.name||'Prize'),cost:Math.max(0,Number(p.cost)||0),icon:p.icon||'🎁'})):defaultPrizes.map(p=>({...p})),
