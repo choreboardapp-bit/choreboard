@@ -660,7 +660,9 @@ function renderStats(){
  $('todayDone').textContent=today;$('streakDays').textContent=streak;
  const pts=k?k.points:0,prizes=state.prizes.slice(0,Number(tierRules().maxPrizes)).filter(p=>p.cost>0).sort((x,y)=>x.cost-y.cost),nxt=prizes.find(p=>p.cost>pts);
  $('nextPrize').style.display=prizes.length?'block':'none';
- if(prizes.length){if(nxt){$('nextPrizeName').textContent='Next Prize: '+(nxt.icon||'🎁')+' '+nxt.name;$('nextPrizeNote').textContent=(nxt.cost-pts)+' to go';$('nextPrizeBar').style.width=Math.min(100,Math.round(pts/nxt.cost*100))+'%';}else{$('nextPrizeName').textContent='You can redeem any prize!';$('nextPrizeNote').textContent='🎉';$('nextPrizeBar').style.width='100%';}}
+ const goal=k&&k.goalPrizeId?prizes.find(p=>p.id===k.goalPrizeId):null;
+ if(prizes.length&&goal){$('nextPrizeName').textContent='Goal: '+(goal.icon||'🎁')+' '+goal.name;const left=goal.cost-pts;$('nextPrizeNote').textContent=left>0?left+' to go':'Ready! 🎉';$('nextPrizeBar').style.width=Math.min(100,Math.round(pts/goal.cost*100))+'%';}
+ else if(prizes.length){if(nxt){$('nextPrizeName').textContent='Next Prize: '+(nxt.icon||'🎁')+' '+nxt.name;$('nextPrizeNote').textContent=(nxt.cost-pts)+' to go';$('nextPrizeBar').style.width=Math.min(100,Math.round(pts/nxt.cost*100))+'%';}else{$('nextPrizeName').textContent='You can redeem any prize!';$('nextPrizeNote').textContent='🎉';$('nextPrizeBar').style.width='100%';}}
  const ul=$('recentList');ul.innerHTML='';
  mine.filter(h=>h.type==='chore'||h.prizeId).sort((x,y)=>new Date(y.date)-new Date(x.date)).slice(0,4).forEach(h=>{const li=document.createElement('li'),ic=document.createElement('span'),t=document.createElement('span'),p=document.createElement('span'),s=document.createElement('small');const prize=!!h.prizeId;ic.className='ra-ic'+(prize?' prize':'');ic.innerHTML=prize?'<svg class="ico" style="--ic:#ec659e"><use href="#i-gift"/></svg>':'<svg class="ico" style="--ic:#1f9e6e"><use href="#i-check"/></svg>';t.textContent=prize?h.prizeName:h.choreName;p.className='ra-p'+(prize?' minus':'');p.textContent=prize?'−'+h.cost:'+'+h.points;s.textContent=timeAgo(h.date);li.append(ic,t,p,s);ul.append(li);});
  if(!ul.children.length){const li=document.createElement('li');li.className='ra-empty';li.textContent='Complete a chore to see activity here.';ul.append(li);}
@@ -845,6 +847,8 @@ function closeModal(id,fromBack){
  if(!fromBack&&!modalStack.length)navRelease();
  $(id).style.display='none';
  if(id==='introBackdrop')markIntroSeen();
+ if(id==='configBackdrop')clearConfigDrafts();
+ if(id==='accountBackdrop'){['acctPass','acctNewPass','acctDeleteConfirm'].forEach(x=>{const el=$(x);if(el)el.value='';});}
  if(['configBackdrop','themeBackdrop','managerBackdrop'].includes(id))parentAuthenticated=false;
  if(id==='parentAuthBackdrop')pendingParentAction=null;
 }
@@ -886,6 +890,28 @@ $('saveConfig').addEventListener('click',()=>{
  state.prizes.forEach(p=>{const n=document.querySelector(`[data-prize="${p.id}"]`),c=document.querySelector(`[data-cost="${p.id}"]`),i=document.querySelector(`[data-icon="${p.id}"]`);if(n&&n.value.trim())p.name=n.value.trim();if(c)p.cost=Math.max(0,Number(c.value)||0);if(i&&i.value.trim())p.icon=i.value.trim();});
  save();close('configBackdrop');renderAll();toast('Settings saved!');
 });
+/* ---------- Prize goal (each player picks the prize they are saving for) ---------- */
+function openGoalPicker(){
+ const k=kid();if(!k)return;
+ const prizes=state.prizes.slice(0,Number(tierRules().maxPrizes)).filter(p=>p.cost>0).sort((x,y)=>x.cost-y.cost);
+ if(!prizes.length){toast('Add prizes in Configure first.');return;}
+ $('goalSub').textContent=k.name+', choose the prize you are saving up for.';
+ const list=$('goalList');list.innerHTML='';
+ const opt=(icon,label,costText,id,ready)=>{const b=document.createElement('button');b.type='button';b.className='goal-opt'+(ready?' ready':'');b.setAttribute('aria-pressed',String((k.goalPrizeId||null)===id));
+  const i=document.createElement('span');i.className='goal-ic';i.textContent=icon;const n=document.createElement('span');n.className='goal-name';n.textContent=label;const c=document.createElement('span');c.className='goal-cost';c.textContent=costText;
+  b.append(i,n,c);b.onclick=()=>{if(id)k.goalPrizeId=id;else delete k.goalPrizeId;save();renderAll();close('goalBackdrop');toast(id?'New goal set!':'Goal set to the next prize automatically.');};list.append(b);};
+ opt('✨','Next prize automatically','',null,false);
+ prizes.forEach(p=>opt(p.icon||'🎁',p.name,p.cost<=k.points?'Ready!':p.cost+' pts',p.id,p.cost<=k.points));
+ open('goalBackdrop');
+}
+$('nextPrize').addEventListener('click',openGoalPicker);
+$('nextPrize').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openGoalPicker();}});
+// Typed-but-not-added text is cleared whenever Configure closes (X, Save Settings or Back).
+function clearConfigDrafts(){
+ ['newKidName','newChore','newPrizeName','newPrizeCost','newParentPin'].forEach(id=>{const el=$(id);if(el)el.value='';});
+ const cp=$('newChorePoints');if(cp)cp.value=0;
+ const ic=$('newPrizeIcon');if(ic){ic.value='🎁';ic.textContent='🎁';}
+}
 $('completeBtn').addEventListener('click',completeChore);
  $('choreHistoryBtn').addEventListener('click',openChoreHistory);
  document.querySelectorAll('[data-history-period]').forEach(btn=>btn.addEventListener('click',()=>{historyPeriod=btn.dataset.historyPeriod;renderChoreHistory();}));

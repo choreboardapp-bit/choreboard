@@ -74,7 +74,7 @@
   <aside class="panel info-panel">
    <div class="score-title-row"><h2><svg class="ico" style="--ic:#d68a00"><use href="#i-trophy"/></svg> <span id="scoreKidName">Scoreboard</span></h2><button class="history-open-btn" id="choreHistoryBtn" type="button" aria-label="Open chore history" title="Chore history"><svg class="ico" style="--ic:#f07a2e"><use href="#i-clock"/></svg><span>History</span></button></div>
    <div class="hero-points"><div><div class="hero-num" id="kidPoints">0</div><div class="hero-label">Points Earned</div></div><svg class="ico hero-star" style="--ic:#d68a00"><use href="#i-star"/></svg></div>
-   <div class="next-prize" id="nextPrize"><div class="np-top"><span id="nextPrizeName">Next Prize</span><strong id="nextPrizeNote"></strong></div><div class="np-bar"><i id="nextPrizeBar"></i></div></div>
+   <div class="next-prize" id="nextPrize" role="button" tabindex="0" aria-label="Choose your prize goal"><div class="np-top"><span id="nextPrizeName">Next Prize</span><strong id="nextPrizeNote"></strong></div><div class="np-bar"><i id="nextPrizeBar"></i></div></div>
    <div class="stats"><div class="stat"><strong id="todayDone">0</strong><span>DONE TODAY</span></div><div class="stat"><strong id="streakDays">0</strong><span>DAY STREAK</span></div><div class="stat"><strong id="kidDone">0</strong><span>ALL-TIME CHORES</span></div><div class="stat"><strong id="remainingCount">0</strong><span>LEFT ON WHEEL</span></div></div>
    <div class="recent"><h3>Recent Activity</h3><ul id="recentList"></ul></div>
    <div class="family-row"><span>Family Points</span><strong id="familyPoints">0</strong></div>
@@ -155,8 +155,9 @@
  <div class="modal-section" id="acctOut" hidden>
   <input class="config-input" id="acctEmail" type="email" autocomplete="email" placeholder="Parent email" aria-label="Parent email">
   <input class="config-input" id="acctPass" type="password" autocomplete="current-password" placeholder="Password (at least 8 characters)" aria-label="Password" style="margin-top:8px">
-  <label class="acct-adult"><input type="checkbox" id="acctAdult"> I am a parent or guardian, 18 or older. <span class="config-note">(Needed to create an account.)</span></label>
-  <div class="acct-btns"><button class="save-config" id="acctSignIn" type="button">Sign in</button><button class="mini-btn" id="acctSignUp" type="button">Create account</button><button class="mini-btn" id="acctForgot" type="button">Forgot password?</button></div>
+  <label class="acct-adult"><input type="checkbox" id="acctAdult"><span>I am a parent or guardian, 18 or older.<small>Needed to create an account.</small></span></label>
+  <button class="save-config acct-primary" id="acctSignIn" type="button">Sign in</button>
+  <div class="acct-pair"><button class="mini-btn" id="acctSignUp" type="button">Create account</button><button class="mini-btn" id="acctForgot" type="button">Forgot password?</button></div>
   <div class="acct-or"><span>or</span></div>
   <button class="mini-btn google-btn" id="acctGoogle" type="button"><svg viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.8 6C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4.1 7.1-10.1 7.1-17.5z"/><path fill="#FBBC05" d="M10.5 28.7A14.6 14.6 0 0 1 9.5 24c0-1.6.3-3.2.8-4.7l-7.8-6A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.7l7.9-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.9 2.3-8.4 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6C6.6 42.6 14.6 48 24 48z"/></svg> Continue with Google</button>
   <p class="config-note">Without an account, everything stays on this device only.</p>
@@ -185,9 +186,13 @@
   <p class="config-note">This device's current players and points are replaced by the ones saved in your account.</p>
  </div>
 </section></div>
+<div class="modal-backdrop" id="goalBackdrop"><section class="modal goal-modal" role="dialog" aria-modal="true" aria-labelledby="goalTitle"><button class="close" data-close="goalBackdrop" aria-label="Close">×</button>
+ <div class="modal-head"><div><h2 id="goalTitle">🎯 Pick your prize goal</h2><p id="goalSub">Choose the prize you're saving up for.</p></div></div>
+ <div class="goal-list" id="goalList"></div>
+</section></div>
 <div class="modal-backdrop" id="parentalGateBackdrop"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="parentalGateTitle"><button class="close" data-close="parentalGateBackdrop" aria-label="Close">×</button>
  <div class="modal-head"><div><h2 id="parentalGateTitle"><svg class="ico" style="--ic:#a45ce8"><use href="#i-hash"/></svg> Parent Check</h2><p id="parentalGateIntro">A parent must solve this quick question to continue.</p></div></div>
- <div class="modal-section"><label for="parentalMathAnswer" id="parentalQuestion" style="font-weight:800">14 × 9 = ?</label><input id="parentalMathAnswer" class="config-input" type="number" inputmode="numeric" placeholder="Enter the answer" style="margin-top:10px"><p class="config-note" id="parentalGateMessage" aria-live="polite"></p></div>
+ <div class="modal-section"><label for="parentalMathAnswer" id="parentalQuestion" class="gate-question">14 × 9 = ?</label><input id="parentalMathAnswer" class="config-input gate-answer" type="number" inputmode="numeric" placeholder="Enter the answer"><p class="config-note" id="parentalGateMessage" aria-live="polite"></p></div>
  <button class="save-config" id="parentalGateSubmit" type="button">Confirm Parent Approval</button>
 </section></div>
 
@@ -208,7 +213,7 @@
  <div class="config-pane" data-config-pane="chores"><h3><svg class="ico" style="--ic:#a45ce8"><use href="#i-list"/></svg> Chores</h3><p class="config-note">Add, edit, delete, or switch chores on and off. Set each chore to Individual or Shared, and choose its frequency. Chore changes save automatically.</p>
   <form class="add-row chore-add-row" id="addForm"><input id="newChore" maxlength="70" placeholder="Add a chore (e.g. Feed the dog)" autocomplete="off" aria-label="New chore name"><label class="pts-field"><input id="newChorePoints" class="config-input short" type="number" min="0" max="10000" inputmode="numeric" aria-label="Points for the new chore"><span>pts</span></label><button class="add-btn">＋ Add Chore</button></form>
   <div class="manager-count" id="managerCount"></div><div class="chore-list" id="choreList"></div></div>
- <div class="config-pane" data-config-pane="prizes"><h3><svg class="ico" style="--ic:#ec659e"><use href="#i-gift"/></svg> Prize Shop</h3><p class="config-note">Add rewards and set how many points each one costs. You provide these rewards yourself: the app only tracks points and never buys or delivers prizes.</p><div class="add-row"><button class="prize-icon-btn" id="newPrizeIcon" type="button" value="🎁" aria-label="Choose an icon for the new prize">🎁</button><input id="newPrizeName" maxlength="50" placeholder="Prize name (e.g. Pick movie night)"><input id="newPrizeCost" class="config-input" style="max-width:105px" type="number" min="0" placeholder="Cost"><button class="add-btn" id="addPrizeBtn" type="button">＋ Add Prize</button></div><div id="prizesConfig"></div></div>
+ <div class="config-pane" data-config-pane="prizes"><h3><svg class="ico" style="--ic:#ec659e"><use href="#i-gift"/></svg> Prize Shop</h3><p class="config-note">Add rewards and set how many points each one costs. You provide these rewards yourself: the app only tracks points and never buys or delivers prizes.</p><div class="add-row prize-add-row"><button class="prize-icon-btn" id="newPrizeIcon" type="button" value="🎁" aria-label="Choose an icon for the new prize">🎁</button><input id="newPrizeName" maxlength="50" placeholder="Prize name (e.g. Pick movie night)"><input id="newPrizeCost" class="config-input" style="max-width:105px" type="number" min="0" placeholder="Cost"><button class="add-btn" id="addPrizeBtn" type="button">＋ Add Prize</button></div><div id="prizesConfig"></div></div>
  <div class="config-pane" data-config-pane="sound"><h3>Sound</h3><p class="config-note">Volume applies to spin sounds and celebration sounds. You can also mute from the speaker button on the wheel.</p>
   <div class="config-row"><label for="soundOn" style="flex:1;font-weight:750">Sound Effects</label><input id="soundOn" type="checkbox" role="switch" aria-label="Sound effects"></div>
   <div class="config-row"><span style="font-weight:750">Volume</span><input id="volume" type="range" min="0" max="100" value="75" aria-label="Sound volume" style="flex:1;accent-color:var(--purple)"><strong id="volumeValue" style="min-width:42px;text-align:right">75%</strong></div></div>
