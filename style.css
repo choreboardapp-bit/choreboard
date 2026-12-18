@@ -521,3 +521,16 @@ body.previewing header,body.previewing .kid-strip,body.previewing .layout,body.p
 @media (min-width:520px){.prize-add-row{grid-template-columns:46px minmax(0,1fr) 90px auto}.prize-add-row #newPrizeName,.prize-add-row #newPrizeCost,.prize-add-row .add-btn{grid-column:auto}}
 .acct-pair .mini-btn{white-space:normal;font-size:14px;line-height:1.2;min-height:44px}
 #parentalGateMessage{margin-top:12px}
+
+/* Website only: Get the app */
+.web-getapp{display:flex;align-items:center;gap:6px;width:max-content;max-width:calc(100% - 24px);margin:14px auto 0;padding:4px 4px 4px 6px;border-radius:999px;background:#ffffffd9;box-shadow:0 4px 14px #2b1a5a22}
+.web-getapp[hidden]{display:none}
+.getapp-btn{border:0;background:none;font:inherit;font-weight:850;font-size:14px;color:var(--purple-ink,#4b3aa8);cursor:pointer;padding:8px 10px;text-align:left}
+.getapp-x{border:0;background:#f0ecfb;color:#6f6888;width:28px;height:28px;border-radius:50%;font-size:16px;cursor:pointer;flex:0 0 auto}
+.getapp-sec{margin-top:16px;padding-top:14px;border-top:1.5px solid #ece6fa}
+.getapp-sec:first-of-type{border-top:0;padding-top:0}
+.getapp-sec h3{margin:0 0 6px;font-size:19px}
+.getapp-sec p,.getapp-sec li{font-size:15px;line-height:1.45}
+.getapp-sec ol{padding-left:22px;margin:8px 0}
+.getapp-play{display:inline-block;text-decoration:none;text-align:center;width:auto;padding:11px 18px}
+.getapp-ic{display:inline-block;padding:0 5px;border-radius:5px;background:#eef3ff;color:#1a73e8;font-weight:900}

@@ -907,6 +907,26 @@ function openGoalPicker(){
 $('nextPrize').addEventListener('click',openGoalPicker);
 $('nextPrize').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openGoalPicker();}});
 // Typed-but-not-added text is cleared whenever Configure closes (X, Save Settings or Back).
+/* ---------- Website only: "Get the app" (never shown inside the Android app) ---------- */
+// Set to true once ChoreBoard Wheel is public on Google Play, so the website shows the Play button.
+const PLAY_STORE_LIVE=false;
+(function(){
+ const native=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform());
+ if(native)return;
+ const standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+ const ua=navigator.userAgent||'',isIOS=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),isAndroid=/Android/i.test(ua);
+ $('getAppPlay').hidden=!PLAY_STORE_LIVE;$('getAppPlaySoon').hidden=PLAY_STORE_LIVE;
+ // Put the section for this device first.
+ const box=$('getAppBackdrop').querySelector('.modal'),first=isIOS?$('getAppIOS'):isAndroid?$('getAppAndroid'):$('getAppPC');
+ box.insertBefore(first,box.querySelector('.getapp-sec'));
+ const openGetApp=()=>open('getAppBackdrop');
+ $('getAppBtn').addEventListener('click',openGetApp);
+ $('introGetAppBtn').addEventListener('click',()=>{close('introBackdrop');openGetApp();});
+ $('introGetApp').hidden=false;
+ let hidden=false;try{hidden=localStorage.getItem('choreBoard.getAppHidden.v1')==='1';}catch(e){}
+ if(!standalone&&!hidden)$('webGetApp').hidden=false;
+ $('getAppHide').addEventListener('click',()=>{$('webGetApp').hidden=true;try{localStorage.setItem('choreBoard.getAppHidden.v1','1');}catch(e){}toast('Hidden. You can still find it under the ? button.');});
+})();
 function clearConfigDrafts(){
  ['newKidName','newChore','newPrizeName','newPrizeCost','newParentPin'].forEach(id=>{const el=$(id);if(el)el.value='';});
  const cp=$('newChorePoints');if(cp)cp.value=0;

@@ -82,6 +82,10 @@
  </main>
 </section>
 
+<div class="web-getapp" id="webGetApp" hidden>
+ <button class="getapp-btn" id="getAppBtn" type="button">📱 Get the app on your phone or tablet</button>
+ <button class="getapp-x" id="getAppHide" type="button" aria-label="Hide this">×</button>
+</div>
 <div class="app-version" id="appVersion" aria-label="App version">ChoreBoard Wheel · v1.2</div>
 </div>
 
@@ -122,7 +126,7 @@
   </details>
  </div>
  <button class="save-config intro-go" id="introGo" type="button">Let's spin! 🎉</button>
- <p class="config-note intro-note">Need a reminder? Tap the <strong>?</strong> on the wheel any time.</p>
+ <p class="config-note intro-note">Need a reminder? Tap the <strong>?</strong> on the wheel any time.<span id="introGetApp" hidden><br><button class="link-btn" id="introGetAppBtn" type="button" style="display:inline;margin:0">📱 Get the app for your phone or tablet</button></span></p>
 </section></div>
 <div class="result-pop" id="resultPop" hidden><div class="pop-card" role="dialog" aria-modal="true" aria-label="Your chore">
  <div class="pop-kicker" id="popKicker">Your chore is…</div><div class="pop-text" id="popText"></div><div class="pop-meta" id="popMeta"></div>
@@ -184,6 +188,29 @@
   <p class="config-note">Players, chores, prizes and history from this device are added to your account.</p>
   <button class="mini-btn" id="mergeCloud" type="button" style="width:100%;padding:12px;margin-top:6px">Use my account's data on this device</button>
   <p class="config-note">This device's current players and points are replaced by the ones saved in your account.</p>
+ </div>
+</section></div>
+<div class="modal-backdrop" id="getAppBackdrop"><section class="modal getapp-modal" role="dialog" aria-modal="true" aria-labelledby="getAppTitle"><button class="close" data-close="getAppBackdrop" aria-label="Close">×</button>
+ <div class="modal-head"><div><h2 id="getAppTitle">📱 Get the app</h2><p>ChoreBoard Wheel works right here in your browser. You can also put it on your home screen like a regular app.</p></div></div>
+ <div class="getapp-sec" id="getAppAndroid">
+  <h3>🤖 Android</h3>
+  <a class="save-config getapp-play" id="getAppPlay" href="https://play.google.com/store/apps/details?id=com.choreboardapp.choreboard" target="_blank" rel="noopener" hidden>Get it on Google Play</a>
+  <p id="getAppPlaySoon">Coming soon to Google Play! Until then, use it right here in your browser.</p>
+ </div>
+ <div class="getapp-sec" id="getAppIOS">
+  <h3>🍎 iPhone and iPad</h3>
+  <p><strong>App Store version coming soon!</strong> Until then, add ChoreBoard Wheel to your home screen so it opens like an app:</p>
+  <ol>
+   <li>Open <strong>choreboardwheel.com</strong> in <strong>Safari</strong>.</li>
+   <li>Tap the <strong>Share</strong> button <span class="getapp-ic" aria-hidden="true">⬆︎</span> (the square with an arrow pointing up). On iPhone it's at the bottom of the screen; on iPad it's at the top.</li>
+   <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+   <li>Tap <strong>Add</strong>. The ChoreBoard Wheel icon appears on your home screen.</li>
+  </ol>
+  <p class="config-note">Open ChoreBoard Wheel from the new icon from now on. Its chores and points are kept separately from the Safari tab, so set up your family after adding the icon, or sign in to a parent account to sync.</p>
+ </div>
+ <div class="getapp-sec" id="getAppPC">
+  <h3>💻 Computer</h3>
+  <p>In Chrome or Edge, click the <strong>install</strong> icon in the address bar, or open the <strong>⋮</strong> or <strong>…</strong> menu and choose <strong>Install ChoreBoard Wheel</strong> (in Edge: <em>Apps &rarr; Install this site as an app</em>).</p>
  </div>
 </section></div>
 <div class="modal-backdrop" id="goalBackdrop"><section class="modal goal-modal" role="dialog" aria-modal="true" aria-labelledby="goalTitle"><button class="close" data-close="goalBackdrop" aria-label="Close">×</button>
