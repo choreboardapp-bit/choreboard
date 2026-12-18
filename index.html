@@ -191,26 +191,28 @@
  </div>
 </section></div>
 <div class="modal-backdrop" id="getAppBackdrop"><section class="modal getapp-modal" role="dialog" aria-modal="true" aria-labelledby="getAppTitle"><button class="close" data-close="getAppBackdrop" aria-label="Close">×</button>
- <div class="modal-head"><div><h2 id="getAppTitle">📱 Get the app</h2><p>ChoreBoard Wheel works right here in your browser. You can also put it on your home screen like a regular app.</p></div></div>
- <div class="getapp-sec" id="getAppAndroid">
-  <h3>🤖 Android</h3>
-  <a class="save-config getapp-play" id="getAppPlay" href="https://play.google.com/store/apps/details?id=com.choreboardapp.choreboard" target="_blank" rel="noopener" hidden>Get it on Google Play</a>
-  <p id="getAppPlaySoon">Coming soon to Google Play! Until then, use it right here in your browser.</p>
- </div>
- <div class="getapp-sec" id="getAppIOS">
-  <h3>🍎 iPhone and iPad</h3>
-  <p><strong>App Store version coming soon!</strong> Until then, add ChoreBoard Wheel to your home screen so it opens like an app:</p>
-  <ol>
-   <li>Open <strong>choreboardwheel.com</strong> in <strong>Safari</strong>.</li>
-   <li>Tap the <strong>Share</strong> button <span class="getapp-ic" aria-hidden="true">⬆︎</span> (the square with an arrow pointing up). On iPhone it's at the bottom of the screen; on iPad it's at the top.</li>
-   <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
-   <li>Tap <strong>Add</strong>. The ChoreBoard Wheel icon appears on your home screen.</li>
+ <div class="modal-head"><div><h2 id="getAppTitle">Get the app</h2><p>ChoreBoard Wheel already works right here in your browser. Put it on your home screen and it opens just like an app.</p></div></div>
+ <div class="getapp-cards">
+ <section class="getapp-card" id="getAppIOS">
+  <div class="getapp-top"><span class="getapp-badge-ic"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="18.5" r="1.2" fill="currentColor"/></svg></span><div><h3>iPhone &amp; iPad</h3><span class="getapp-tag soon">App Store version coming soon</span></div></div>
+  <a class="store-badge" id="getAppAppStore" href="#" target="_blank" rel="noopener" hidden><img src="icons/app-store-badge.svg" alt="Download on the App Store"></a>
+  <p class="getapp-lead">Add it to your home screen now:</p>
+  <ol class="getapp-steps">
+   <li><span class="n">1</span><span>Open <strong>choreboardwheel.com</strong> in <strong>Safari</strong>.</span></li>
+   <li><span class="n">2</span><span>Tap <strong>Share</strong> <svg class="share-ic" viewBox="0 0 24 24" width="18" height="18" aria-label="Share icon"><path d="M12 3v11M8 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 11H6a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg> (bottom of the screen on iPhone, top on iPad).</span></li>
+   <li><span class="n">3</span><span>Scroll down and tap <strong>Add to Home Screen</strong>, then <strong>Add</strong>.</span></li>
   </ol>
-  <p class="config-note">Open ChoreBoard Wheel from the new icon from now on. Its chores and points are kept separately from the Safari tab, so set up your family after adding the icon, or sign in to a parent account to sync.</p>
- </div>
- <div class="getapp-sec" id="getAppPC">
-  <h3>💻 Computer</h3>
-  <p>In Chrome or Edge, click the <strong>install</strong> icon in the address bar, or open the <strong>⋮</strong> or <strong>…</strong> menu and choose <strong>Install ChoreBoard Wheel</strong> (in Edge: <em>Apps &rarr; Install this site as an app</em>).</p>
+  <p class="getapp-tip">💡 Set up your family from the new icon, or sign in to a parent account, so everything stays together.</p>
+ </section>
+ <section class="getapp-card" id="getAppAndroid">
+  <div class="getapp-top"><span class="getapp-badge-ic"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="17.5" r="1.1" fill="currentColor"/></svg></span><div><h3>Android</h3><span class="getapp-tag soon" id="getAppPlaySoon">Google Play version coming soon</span></div></div>
+  <a class="store-badge" id="getAppPlay" href="https://play.google.com/store/apps/details?id=com.choreboardapp.choreboard" target="_blank" rel="noopener" hidden><img src="icons/google-play-badge.png" alt="Get it on Google Play" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'store-fallback',textContent:'Get it on Google Play'}))"></a>
+  <p class="getapp-lead" id="getAppAndroidLead">Until then, use it right here in Chrome. Tap the <strong>⋮</strong> menu, then <strong>Add to Home screen</strong>.</p>
+ </section>
+ <section class="getapp-card" id="getAppPC">
+  <div class="getapp-top"><span class="getapp-badge-ic"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><rect x="4" y="5" width="16" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 19h20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><div><h3>Computer</h3><span class="getapp-tag">Works now</span></div></div>
+  <p class="getapp-lead">In <strong>Chrome</strong> or <strong>Edge</strong>, click the install icon at the right end of the address bar, or open the browser menu and choose <strong>Install ChoreBoard Wheel</strong>.</p>
+ </section>
  </div>
 </section></div>
 <div class="modal-backdrop" id="goalBackdrop"><section class="modal goal-modal" role="dialog" aria-modal="true" aria-labelledby="goalTitle"><button class="close" data-close="goalBackdrop" aria-label="Close">×</button>

@@ -925,10 +925,10 @@ const PLAY_STORE_LIVE=false;
  if(native)return;
  const standalone=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
  const ua=navigator.userAgent||'',isIOS=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),isAndroid=/Android/i.test(ua);
- $('getAppPlay').hidden=!PLAY_STORE_LIVE;$('getAppPlaySoon').hidden=PLAY_STORE_LIVE;
- // Put the section for this device first.
- const box=$('getAppBackdrop').querySelector('.modal'),first=isIOS?$('getAppIOS'):isAndroid?$('getAppAndroid'):$('getAppPC');
- box.insertBefore(first,box.querySelector('.getapp-sec'));
+ $('getAppPlay').hidden=!PLAY_STORE_LIVE;$('getAppPlaySoon').hidden=PLAY_STORE_LIVE;if(PLAY_STORE_LIVE)$('getAppAndroidLead').hidden=true;
+ // Put the card for this device first.
+ const box=$('getAppBackdrop').querySelector('.getapp-cards'),first=isIOS?$('getAppIOS'):isAndroid?$('getAppAndroid'):$('getAppPC');
+ box.insertBefore(first,box.firstElementChild);
  const openGetApp=()=>open('getAppBackdrop');
  $('getAppBtn').addEventListener('click',openGetApp);
  $('introGetAppBtn').addEventListener('click',()=>{close('introBackdrop');openGetApp();});
