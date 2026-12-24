@@ -655,7 +655,7 @@ function renderKids(){
   currentKidId=visibleKids[0]?.id||null;
   if(currentKidId)loadProfileTheme();
  }
- visibleKids.forEach(k=>{const b=document.createElement('button');b.className='kid-tab'+(k.id===currentKidId?' active':'');{b.innerHTML=`<span class="kid-avatar emo" aria-hidden="true">${kidEmoji(k)}</span><span>${escapeHtml(k.name)}</span><span class="kid-points"><svg class="ico" style="--ic:#d68a00"><use href="#i-star"/></svg> ${k.points}</span>`;}b.addEventListener('click',()=>{const previous=kid();if(previous)previous.pendingChoreId=selectedId;save();saveActiveProfileTheme();currentKidId=k.id;selectedId=activeForKid(k).some(c=>c.id===k.pendingChoreId)?k.pendingChoreId:null;resetResult();if(selectedId){const chosen=state.chores.find(c=>c.id===selectedId);$('resultKicker').textContent='Your Saved Task';$('resultText').textContent=chosen.name;$('resultHint').textContent=`Complete it to earn ${chosen.points} points!`;}loadProfileTheme();renderAll();});strip.append(b);});
+ visibleKids.forEach(k=>{const b=document.createElement('button');b.className='kid-tab'+(k.id===currentKidId?' active':'');{b.innerHTML=`<span class="kid-avatar emo" aria-hidden="true">${kidEmoji(k)}</span><span>${escapeHtml(k.name)}</span><span class="kid-points"><svg class="ico" style="--ic:#d68a00"><use href="#i-star"/></svg> <b class="kp-num">${k.points}</b></span>`;}b.dataset.kid=k.id;b.addEventListener('click',()=>{const previous=kid();if(previous)previous.pendingChoreId=selectedId;save();saveActiveProfileTheme();currentKidId=k.id;selectedId=activeForKid(k).some(c=>c.id===k.pendingChoreId)?k.pendingChoreId:null;resetResult();if(selectedId){const chosen=state.chores.find(c=>c.id===selectedId);$('resultKicker').textContent='Your Saved Task';$('resultText').textContent=chosen.name;$('resultHint').textContent=`Complete it to earn ${chosen.points} points!`;}loadProfileTheme();renderAll();});strip.append(b);});
  if(!state.kids.length){strip.insertAdjacentHTML('beforeend','<span class="config-note">Add a player in Configure to get started.</span>');}
 }
 function dayKey(d){return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();}
@@ -673,12 +673,6 @@ function renderStats(){
  const goal=k&&k.goalPrizeId?prizes.find(p=>p.id===k.goalPrizeId):null;
  if(prizes.length&&goal){$('nextPrizeIcon').textContent=goal.icon||'🎁';$('nextPrizeLabel').textContent='🎯 My prize goal';$('nextPrizeName').textContent=goal.name;const left=goal.cost-pts;$('nextPrizeNote').textContent=left>0?left+' to go':'Ready! 🎉';setBar($('nextPrizeBar'),Math.min(100,Math.round(pts/goal.cost*100)));$('nextPrizeHint').textContent=left>0?pts+' of '+goal.cost+' points · tap to change':'Open the Prize Shop to get it!';$('nextPrize').classList.toggle('ready',left<=0);}
  else if(prizes.length){$('nextPrize').classList.remove('ready');if(nxt){$('nextPrizeIcon').textContent=nxt.icon||'🎁';$('nextPrizeLabel').textContent='Next prize';$('nextPrizeName').textContent=nxt.name;$('nextPrizeNote').textContent=(nxt.cost-pts)+' to go';setBar($('nextPrizeBar'),Math.min(100,Math.round(pts/nxt.cost*100)));$('nextPrizeHint').textContent='Tap to pick the prize you want most';}else{$('nextPrizeIcon').textContent='🎉';$('nextPrizeLabel').textContent='Great job';$('nextPrizeName').textContent='You can redeem any prize!';$('nextPrizeNote').textContent='';setBar($('nextPrizeBar'),100);$('nextPrizeHint').textContent='Tap to pick a goal';$('nextPrize').classList.add('ready');}}
- // Prize goal strip under the wheel: the same goal as the scoreboard, where kids are looking.
- const gsGoal=goal||nxt||null;
- $('goalStripPts').textContent=pts;
- if(!prizes.length){$('goalStripIcon').textContent='⭐';$('goalStripName').textContent='Add prizes in Configure';$('goalStripNote').textContent='';setBar($('goalStripBar'),0);$('goalStrip').classList.remove('ready');}
- else if(gsGoal){const gl=gsGoal.cost-pts;$('goalStripIcon').textContent=gsGoal.icon||'🎁';$('goalStripName').textContent=(goal?'Saving for ':'Next: ')+gsGoal.name;$('goalStripNote').textContent=gl>0?gl+' to go':'Ready! 🎉';setBar($('goalStripBar'),Math.min(100,Math.round(pts/gsGoal.cost*100)));$('goalStrip').classList.toggle('ready',gl<=0);}
- else{$('goalStripIcon').textContent='🎉';$('goalStripName').textContent='You can get any prize!';$('goalStripNote').textContent='';setBar($('goalStripBar'),100);$('goalStrip').classList.add('ready');}
  renderFamilyGoal();
 
  const ul=$('recentList');ul.innerHTML='';
@@ -869,7 +863,7 @@ function completeChore(){
   renderAll();return;
  }
  const ptsBefore=k.points,famBefore=familyGoalProgress(currentFamilyGoal());k.points+=c.points;k.completed++;if(repeatDays(c)>1){lastDone[lastKey(c,k)]=dayNum(new Date());saveLastDone();}state.history.push({type:'chore',kidId:k.id,choreId:c.id,choreName:c.name,points:c.points,date:new Date().toISOString()});if(choreMode(c)==='individual'){k.completedChores=[...new Set([...(k.completedChores||[]),c.id])];}else{sharedDone.set(c.id,k.id);saveSharedCompleted();}k.pendingChoreId=null;
- const celebration=T().celebrationSound||'victoryFanfare';selectedId=null;save();playCelebrationSound(celebration);if(themeSettings.celebrationEnabled!==false)celebrateBurst();else popResult();$('resultKicker').textContent='Quest Completed! 🎉';$('resultText').textContent=`+${c.points} points!`;$('resultHint').textContent=`${k.name}, great work on "${c.name}"!`;tone(880,.12,.14);setTimeout(()=>tone(1175,.16,.13),100);barHold=true;renderAll();flyPoints(c.points,$('completeBtn'),ptsBefore,k.points);if(familyGoalJustReached(famBefore))celebrateFamilyGoal();
+ const celebration=T().celebrationSound||'victoryFanfare';selectedId=null;save();playCelebrationSound(celebration);if(themeSettings.celebrationEnabled!==false)celebrateBurst();else popResult();$('resultKicker').textContent='Quest Completed! 🎉';$('resultText').textContent=`+${c.points} points!`;$('resultHint').textContent=`${k.name}, great work on "${c.name}"!`;tone(880,.12,.14);setTimeout(()=>tone(1175,.16,.13),100);barHold=true;renderAll();flyPoints(c.points,$('completeBtn'),ptsBefore,k.points,k.id);if(familyGoalJustReached(famBefore))celebrateFamilyGoal();
 }
 function openManualSelect(){
  const k=kid(),list=active(),select=$('manualChoreSelect');select.innerHTML='';
@@ -1002,8 +996,7 @@ function openGoalPicker(){
  open('goalBackdrop');
 }
 $('nextPrize').addEventListener('click',openGoalPicker);
-$('goalStrip').addEventListener('click',openGoalPicker);
-['nextPrize','goalStrip'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openGoalPicker();}}));
+['nextPrize'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openGoalPicker();}}));
 /* ---------- Family goal: one prize the whole family earns together ----------
    Saved as 'familyGoal' entries in the history list. Older versions of the app keep history entries they don't know
    and ignore them, so a family goal survives syncing with a device that hasn't updated yet. */
@@ -1062,12 +1055,18 @@ function releaseBars(){barHold=false;heldBars.forEach(el=>{el.style.width=el.dat
 function inView(el){if(!el||!el.offsetParent)return false;const r=el.getBoundingClientRect();return r.width>0&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;}
 function countUp(el,from,to,ms){if(!el)return;const t0=performance.now();const step=t=>{const p=Math.min(1,(t-t0)/ms),e=1-Math.pow(1-p,3);el.textContent=Math.round(from+(to-from)*e);if(p<1)requestAnimationFrame(step);else el.textContent=to;};requestAnimationFrame(step);}
 function bump(el){if(!el)return;el.classList.remove('pts-bump');void el.offsetWidth;el.classList.add('pts-bump');}
-function flyPoints(points,from,oldPts,newPts){
- const nums=[$('kidPoints'),$('goalStripPts')];
+function kidTab(id){return [...document.querySelectorAll('#kidStrip .kid-tab')].find(b=>b.dataset.kid===String(id))||null;}
+function flyPoints(points,from,oldPts,newPts,kidId){
+ const tab=kidTab(kidId),tabNum=tab&&tab.querySelector('.kp-num'),nums=[tabNum,$('kidPoints')];
  const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
- const target=[$('kidPoints'),$('goalStripPtsWrap')].find(inView);
- if(reduce||!target||!document.body.animate){releaseBars();nums.forEach(el=>{if(el)el.textContent=newPts;});return;}
+ if(reduce||!tab||!document.body.animate){releaseBars();nums.forEach(el=>{if(el)el.textContent=newPts;});return;}
  nums.forEach(el=>{if(el)el.textContent=oldPts;});
+ // The player's name is at the top: bring it into view first if the page is scrolled down.
+ if(!inView(tab)){try{tab.scrollIntoView({behavior:'smooth',block:'nearest',inline:'nearest'});}catch(e){}setTimeout(()=>flyNow(points,from,oldPts,newPts,tab,tabNum,nums),450);}
+ else flyNow(points,from,oldPts,newPts,tab,tabNum,nums);
+}
+function flyNow(points,from,oldPts,newPts,tab,tabNum,nums){
+ const target=tabNum||tab;
  const src=[from,document.querySelector('.result-card')].find(inView),a=src?src.getBoundingClientRect():{left:innerWidth/2,top:innerHeight/2,width:0,height:0},b=target.getBoundingClientRect();
  const x0=a.left+a.width/2,y0=a.top+a.height/2,x1=b.left+b.width/2,y1=b.top+b.height/2;
  const chip=document.createElement('div');chip.className='fly-pts';chip.textContent='+'+points+' ⭐';chip.setAttribute('aria-hidden','true');
@@ -1079,7 +1078,7 @@ function flyPoints(points,from,oldPts,newPts){
   {transform:`translate(calc(-50% + ${dx*.5}px),calc(-50% + ${dy*.5-lift}px)) scale(1.1)`,opacity:1,offset:.6},
   {transform:`translate(calc(-50% + ${dx}px),calc(-50% + ${dy}px)) scale(.55)`,opacity:.9}
  ],{duration:950,easing:'cubic-bezier(.45,0,.35,1)',fill:'forwards'});
- const land=()=>{chip.remove();releaseBars();nums.forEach(el=>{if(el){countUp(el,oldPts,newPts,650);bump(el);}});bump($('nextPrize'));bump($('goalStrip'));};
+ const land=()=>{chip.remove();releaseBars();nums.forEach(el=>{if(el)countUp(el,oldPts,newPts,650);});bump(tab);bump($('kidPoints'));bump($('nextPrize'));};
  an.onfinish=land;an.oncancel=land;
 }
 
