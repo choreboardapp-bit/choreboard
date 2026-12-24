@@ -25,7 +25,10 @@ window.CloudSync = (() => {
   const PINRESET_KEY = 'choreBoard.pinResetGoogle.v1';
   const DEVICE_KEY = 'choreBoard.deviceId.v1', LINKED_KEY = 'choreBoard.linkedUser.v1', DIRTY_KEY = 'choreBoard.syncDirty.v1', SYNCED_AT_KEY = 'choreBoard.syncedAt.v1';
   let sb = null, user = null, H = null, channel = null, pushTimer = null, pending = null, pendingTimer = null;
-  let lastRemoteAt = null, state = 'off', linking = false, recoveryMode = false, readyResolve;
+  // BASE = the copy of the household this device last synced with the cloud, and the cloud's updated_at for it.
+  // Saves only succeed if the cloud still holds that version; otherwise this device merges its own changes into the newer cloud copy.
+  const BASE_KEY = 'choreBoard.syncBase.v1', BASEAT_KEY = 'choreBoard.syncBaseAt.v1';
+  let state = 'off', linking = false, recoveryMode = false, readyResolve, armed = false, pushing = false, pushAgain = false;
   const ready = new Promise(r => { readyResolve = r; });
 
   const ls = {
@@ -94,6 +97,65 @@ window.CloudSync = (() => {
     const st = $('acctStatus'); if (st) st.textContent = text;
   }
 
+  /* ---------- three-way merge (base = last synced copy, local = this device, remote = cloud) ---------- */
+  const J = x => JSON.stringify(x === undefined ? null : x);
+  const strip = d => { const c = { ...(d || {}) }; delete c.device; delete c.format; return c; };
+  function getBase() { try { return JSON.parse(ls.get(BASE_KEY)); } catch (e) { return null; } }
+  function setBase(data, at) { ls.set(BASE_KEY, JSON.stringify(strip(data))); if (at) ls.set(BASEAT_KEY, at); }
+  function clearBase() { ls.del(BASE_KEY); ls.del(BASEAT_KEY); }
+  function mergeFields(b, l, r) {
+    b = b || {}; l = l || {}; const out = { ...(r || {}) };
+    new Set([...Object.keys(b), ...Object.keys(l)]).forEach(k => {
+      if (J(l[k]) !== J(b[k])) { if (k in l) out[k] = l[k]; else delete out[k]; }
+    });
+    return out;
+  }
+  function mergeKid(b, l, r) {
+    const o = mergeFields(b, l, r);
+    o.points = Number(r.points || 0) + (Number(l.points || 0) - Number(b.points || 0));
+    o.completed = Math.max(0, Number(r.completed || 0) + (Number(l.completed || 0) - Number(b.completed || 0)));
+    const bs = new Set(b.completedChores || []), lset = new Set(l.completedChores || []), cc = new Set(r.completedChores || []);
+    (l.completedChores || []).forEach(id => { if (!bs.has(id)) cc.add(id); });
+    (b.completedChores || []).forEach(id => { if (!lset.has(id)) cc.delete(id); });
+    o.completedChores = [...cc];
+    return o;
+  }
+  function mergeList(b, l, r, kids) {
+    const idx = a => new Map((a || []).map(x => [String(x.id), x]));
+    const B = idx(b), L = idx(l), R = idx(r), out = [];
+    (r || []).forEach(x => {
+      const id = String(x.id);
+      if (B.has(id) && !L.has(id)) return;                                     // deleted on this device
+      if (B.has(id) && L.has(id) && J(L.get(id)) !== J(B.get(id)))             // changed on this device
+        out.push(kids ? mergeKid(B.get(id), L.get(id), x) : mergeFields(B.get(id), L.get(id), x));
+      else out.push(x);                                                        // unchanged here: keep the cloud's version
+    });
+    (l || []).forEach(x => { const id = String(x.id); if (!B.has(id) && !R.has(id)) out.push(x); });   // added on this device
+    return out;
+  }
+  function threeWay(base, local, remote) {
+    const b = strip(base), l = strip(local), r = strip(remote), out = { ...r };
+    out.kids = mergeList(b.kids, l.kids, r.kids, true);
+    out.chores = mergeList(b.chores, l.chores, r.chores, false);
+    out.prizes = mergeList(b.prizes, l.prizes, r.prizes, false);
+    const hk = e => [e.type, e.kidId, e.date, e.choreId || '', e.prizeId || e.prizeName || ''].join('|');
+    const bh = new Set((b.history || []).map(hk)), rh = new Set((r.history || []).map(hk));
+    out.history = [...(r.history || []), ...(l.history || []).filter(e => !bh.has(hk(e)) && !rh.has(hk(e)))]
+      .sort((x, y) => String(x.date).localeCompare(String(y.date)));
+    ['parent_pin', 'is_premium', 'default_points', 'household_id'].forEach(k => { out[k] = J(l[k]) !== J(b[k]) ? l[k] : r[k]; });
+    const be = b.extras || {}, le = l.extras || {}, re = r.extras || {}, ex = { ...re };
+    new Set([...Object.keys(be), ...Object.keys(le)]).forEach(k => {
+      if (le[k] === be[k]) return;                                             // not changed on this device
+      let bo = null, lo = null, ro = null;
+      try { bo = JSON.parse(be[k]); lo = JSON.parse(le[k]); ro = JSON.parse(re[k]); } catch (e) {}
+      const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+      if (isObj(lo) && isObj(ro)) ex[k] = JSON.stringify(mergeFields(isObj(bo) ? bo : {}, lo, ro));
+      else if (k in le) ex[k] = le[k]; else delete ex[k];
+    });
+    out.extras = ex;
+    return out;
+  }
+
   /* ---------- cloud reads/writes ---------- */
   async function fetchRow() {
     const { data, error } = await sb.from('households').select('data,updated_at').eq('user_id', user.id).maybeSingle();
@@ -103,25 +165,45 @@ window.CloudSync = (() => {
   async function push() {
     clearTimeout(pushTimer); pushTimer = null;
     if (!user || linking) return;
-    setState('syncing');
+    if (pushing) { pushAgain = true; return; }
+    pushing = true; setState('syncing');
     try {
-      const snap = H.adapter.toHousehold();
-      snap.format = 1; snap.device = deviceId;
-      const { data, error } = await sb.from('households').upsert({ user_id: user.id, data: snap }).select('updated_at').single();
-      if (error) throw error;
-      lastRemoteAt = data.updated_at; ls.del(DIRTY_KEY); ls.set(SYNCED_AT_KEY, new Date().toISOString());
-      setState('synced');
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const snap = H.adapter.toHousehold(); snap.format = 1; snap.device = deviceId;
+        const baseAt = ls.get(BASEAT_KEY);
+        const res = baseAt
+          // Only overwrite the version this device last saw. If another device saved since, nothing is written.
+          ? await sb.from('households').update({ data: snap }).eq('user_id', user.id).eq('updated_at', baseAt).select('updated_at')
+          : await sb.from('households').insert({ user_id: user.id, data: snap }).select('updated_at');
+        if (res.error && res.error.code !== '23505') throw res.error;
+        const rows = res.data || [];
+        if (!res.error && rows.length) {
+          setBase(snap, rows[0].updated_at); ls.del(DIRTY_KEY); ls.set(SYNCED_AT_KEY, new Date().toISOString());
+          setState('synced'); return;
+        }
+        // Another device saved first: combine this device's changes into the newer cloud copy, then try again.
+        const row = await fetchRow();
+        if (!row) { clearBase(); continue; }
+        if (!H.canApply()) { ls.set(DIRTY_KEY, '1'); clearTimeout(pushTimer); pushTimer = setTimeout(push, 2500); setState('syncing'); return; }
+        const base = getBase();
+        const merged = base ? threeWay(base, snap, row.data) : strip(row.data);   // no saved base (first run after update): the cloud copy wins
+        H.adapter.fromHousehold(merged); H.reload();
+        setBase(row.data, row.updated_at);
+        if (!base) { ls.del(DIRTY_KEY); setState('synced'); return; }
+      }
+      throw new Error('Too many save conflicts');
     } catch (e) { ls.set(DIRTY_KEY, '1'); setState('offline'); console.warn('ChoreBoard sync push', e); }
+    finally { pushing = false; if (pushAgain) { pushAgain = false; schedulePush(); } }
   }
   function schedulePush() {
-    if (!user) return;
+    if (!user || !armed) return;               // ignore saves made while the app is still starting up / linking
     ls.set(DIRTY_KEY, '1');
-    clearTimeout(pushTimer); pushTimer = setTimeout(push, 1200);
+    clearTimeout(pushTimer); pushTimer = setTimeout(push, 600);
   }
   function applyRow(row, force) {
     if (!row || !row.data) return;
-    if (!force && ls.get(DIRTY_KEY) === '1') return;               // local changes win; they will be pushed
-    if (!force && lastRemoteAt && row.updated_at && row.updated_at <= lastRemoteAt) return;
+    if (!force && ls.get(DIRTY_KEY) === '1') return;               // this device has unsaved changes; push() will merge them
+    if (!force && row.updated_at && row.updated_at === ls.get(BASEAT_KEY)) return;   // already have this version
     if (!force && !H.canApply()) {                                 // mid-spin or Configure open: try again shortly
       pending = row; clearTimeout(pendingTimer);
       pendingTimer = setTimeout(() => { const r = pending; pending = null; applyRow(r, force); }, 2000);
@@ -129,14 +211,14 @@ window.CloudSync = (() => {
     }
     H.adapter.fromHousehold(row.data);
     H.reload();
-    lastRemoteAt = row.updated_at || lastRemoteAt;
+    setBase(row.data, row.updated_at);
     ls.set(SYNCED_AT_KEY, new Date().toISOString());
     setState('synced');
   }
   async function pull() {
     if (!user || linking) return;
     if (ls.get(DIRTY_KEY) === '1') { await push(); return; }
-    try { const row = await fetchRow(); if (row) applyRow(row); else await push(); setState('synced'); }
+    try { const row = await fetchRow(); if (row) applyRow(row); else { clearBase(); await push(); } setState('synced'); }
     catch (e) { setState('offline'); }
   }
   function subscribe() {
@@ -170,9 +252,11 @@ window.CloudSync = (() => {
       const local = H.adapter.toHousehold();
       if (ls.get(LINKED_KEY) === user.id) {
         linking = false;
-        if (ls.get(DIRTY_KEY) === '1' || !row) await push(); else applyRow(row, true);
+        if (!row) { clearBase(); await push(); }
+        else if (ls.get(DIRTY_KEY) === '1') await push();      // safe: merges with the newer cloud copy instead of overwriting it
+        else applyRow(row, true);
       } else if (!row) {
-        linking = false; ls.set(LINKED_KEY, user.id); await push();
+        linking = false; ls.set(LINKED_KEY, user.id); clearBase(); await push();
         toast('Your household is now saved to your parent account.');
       } else if (isPristine(local) || sameData(local, row.data || {})) {
         ls.set(LINKED_KEY, user.id); linking = false; ls.del(DIRTY_KEY); applyRow(row, true);
@@ -180,13 +264,14 @@ window.CloudSync = (() => {
       } else {
         const choice = await askMerge();
         ls.set(LINKED_KEY, user.id); linking = false; ls.del(DIRTY_KEY);
+        setBase(row.data, row.updated_at);
         if (choice === 'merge') {
           H.adapter.fromHousehold(merge(row.data || {}, local)); H.reload(); await push();
           toast('This device was combined with your parent account.');
         } else { applyRow(row, true); toast('This device now uses your parent account’s household.'); }
       }
-      subscribe(); setState('synced');
-    } catch (e) { linking = false; setState('offline'); console.warn('ChoreBoard link', e); }
+      armed = true; subscribe(); setState('synced');
+    } catch (e) { linking = false; armed = true; setState('offline'); console.warn('ChoreBoard link', e); }
   }
 
   async function startGoogle() {
@@ -264,7 +349,7 @@ window.CloudSync = (() => {
       if (($('acctDeleteConfirm').value || '').trim().toUpperCase() !== 'DELETE') return msg('Type DELETE in the box to confirm.');
       msg('Deleting your account…');
       const { error } = await sb.rpc('delete_my_account'); if (error) throw error;
-      ls.del(LINKED_KEY); ls.del(DIRTY_KEY); ls.del(SYNCED_AT_KEY);
+      ls.del(LINKED_KEY); ls.del(DIRTY_KEY); ls.del(SYNCED_AT_KEY); clearBase();
       await sb.auth.signOut();
       $('acctDeleteConfirm').value = '';
       msg('Your parent account and cloud data were deleted. This device still has its local copy.');
@@ -292,7 +377,7 @@ window.CloudSync = (() => {
     user = next;
     if (!user) {
       if (channel) { try { sb.removeChannel(channel); } catch (e) {} channel = null; }
-      ls.del(LINKED_KEY); setState('off');
+      armed = false; ls.del(LINKED_KEY); clearBase(); setState('off');
     } else if (changed) {
       await linkDevice();
     }
@@ -331,7 +416,8 @@ window.CloudSync = (() => {
     sb.auth.onAuthStateChange((event, session) => { setTimeout(() => onAuth(event, session), 0); });
 
     // Keep devices current when the app comes back to the front or the network returns.
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) pull(); else if (pushTimer) push(); });
+    window.addEventListener('pagehide', () => { if (pushTimer) push(); });
     window.addEventListener('online', () => pull());
     setInterval(() => { if (user && !document.hidden) pull(); }, 60000);
 

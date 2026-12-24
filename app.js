@@ -167,8 +167,9 @@ const StorageAdapter=(()=>{
  function householdId(){let id=null;try{id=backend.getItem(KEYS.householdId);}catch(e){}if(!id){id='hh_'+Date.now().toString(36)+Math.random().toString(36).slice(2,10);try{backend.setItem(KEYS.householdId,id);}catch(e){}}return id;}
  return {
   getItem:k=>backend.getItem(k),
-  setItem:(k,v)=>{backend.setItem(k,v);changed(k);},
-  removeItem:k=>{backend.removeItem(k);changed(k);},
+  // Only real changes count (re-saving the same value is not a change, so it never triggers a sync).
+  setItem:(k,v)=>{let prev=null;try{prev=backend.getItem(k);}catch(e){}backend.setItem(k,v);if(prev!==String(v))changed(k);},
+  removeItem:k=>{let prev=null;try{prev=backend.getItem(k);}catch(e){}backend.removeItem(k);if(prev!==null)changed(k);},
   onChange:f=>{listeners.push(f);},
   KEYS,
   householdId,
