@@ -593,25 +593,32 @@ body.previewing header,body.previewing .kid-strip,body.previewing .layout,body.p
 .np-hint,.fg-hint{margin-top:7px;font-size:11.5px;font-weight:800;color:#8a80ad}
 .next-prize.ready{border-color:var(--mint);animation:goalReady 1.6s ease-in-out infinite}
 @keyframes goalReady{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--mint) 0%,transparent)}50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--mint) 35%,transparent)}}
-.family-goal .np-bar i{transition:width .7s cubic-bezier(.2,.9,.3,1)}
-/* ---- Family goal ---- */
-.family-goal{margin-top:6px;margin-bottom:10px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,#e8fbf3,#e7f1ff);border:2px solid #bfe9d6;font-weight:800;color:#2f6b55}
-.family-goal[hidden]{display:none}
-.fg-head{display:flex;align-items:center;gap:10px;margin-bottom:9px}
-.fg-icon{font-size:28px;line-height:1}
-.fg-text{display:flex;flex-direction:column;flex:1;min-width:0}
-.fg-label{font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.4px;color:#4c9a7c}
-.fg-name{font-size:15px;font-weight:950;color:#1d4b3b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fg-note{font-size:14px;color:#1d4b3b;white-space:nowrap}
-.fg-bar{height:12px;background:#d3efe3}
-.fg-bar i{background:linear-gradient(90deg,#2fc28b,#53b6ff)}
-.family-goal.ready{border-color:#2fc28b;animation:goalReady 1.6s ease-in-out infinite}
-.family-goal-config{margin-top:22px;padding-top:14px;border-top:1.5px dashed var(--ui-border,#e3dcf7)}
-.family-goal-config h3{margin:0 0 4px}
-.fg-status{margin:8px 0;font-weight:850;color:#2f6b55}
-#familyGoalEndBtn{margin-top:8px}
 /* ---- Points flying to the scoreboard ---- */
 .fly-pts{position:fixed;z-index:9999;pointer-events:none;padding:6px 12px;border-radius:99px;background:#ffd166;color:#5b3a00;font-weight:950;font-size:20px;box-shadow:0 6px 16px #0003;white-space:nowrap;will-change:transform}
 .pts-bump{animation:ptsBump .45s cubic-bezier(.2,1.6,.4,1)}
 @keyframes ptsBump{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
 .kid-tab.pts-bump{animation:ptsBump .45s cubic-bezier(.2,1.6,.4,1)}
+/* ---- Family prizes ---- */
+.family-check{display:flex;align-items:center;gap:8px;margin:-2px 0 12px;font-size:13.5px;font-weight:700;color:#4a4366;cursor:pointer}
+.family-check input{width:20px;height:20px;flex:0 0 auto}
+.family-prizes-config{margin-top:18px;padding-top:12px;border-top:1.5px dashed var(--ui-border,#e3dcf7)}
+.family-prizes-config h3{margin:0 0 4px}
+.fp-config-row{display:flex;align-items:center;gap:10px;padding:9px 12px;margin-bottom:8px;border-radius:12px;background:#eefaf4;border:1.5px solid #c9ecdc;font-weight:800}
+.fp-config-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fp-config-pts{font-size:13px;color:#2f6b55;white-space:nowrap}
+.family-shop{padding:18px 22px 0}
+.family-shop-title{margin:0 0 10px;font-size:17px;color:#1d4b3b;display:flex;flex-wrap:wrap;align-items:baseline;gap:8px}
+.family-shop-title span{font-size:13px;font-weight:800;color:#4c9a7c}
+.family-shop .family-grid{padding:0 0 4px}
+.prize.family-prize{background:linear-gradient(135deg,#e8fbf3,#e7f1ff);border-color:#bfe9d6}
+.prize.family-prize.ready{border:2px solid #2fc28b;animation:goalReady 1.6s ease-in-out infinite}
+.fp-top{display:flex;align-items:center;gap:10px}
+.fp-top .prize-icon{margin:0}
+.fp-label{font-size:13px;font-weight:850;color:#1d4b3b;margin-bottom:6px}
+.fp-bar{height:12px;background:#d3efe3}
+.fp-bar i{background:linear-gradient(90deg,#2fc28b,#53b6ff);transition:width .7s cubic-bezier(.2,.9,.3,1)}
+.fp-who{font-size:12.5px;font-weight:750;color:#3d6f5d}
+.fp-you{font-size:12.5px;font-weight:800;color:#4a4366;margin-bottom:6px}
+.fp-chips{display:flex;flex-wrap:wrap;gap:6px}
+.fp-chip{padding:8px 11px;font-size:13px;font-weight:900}
+.goal-group{margin:12px 2px 2px;font-size:13px;color:#4c9a7c}
