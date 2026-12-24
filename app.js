@@ -158,7 +158,7 @@ const StorageAdapter=(()=>{
  let backend=local; // reads/writes stay synchronous and local; cloud-sync.js mirrors changes to the parent's account.
  // Keys that belong to the whole household and are synced when a parent is signed in.
  // Device-only keys (volume, mute, intro seen, sync bookkeeping) are never synced.
- const EXTRA_KEYS=['choreQuest.theme.perProfile.v1','choreQuest.completionModes.v1','choreQuest.sharedCompleted.v1','choreBoard.repeat.v1','choreBoard.lastDone.v1','choreBoard.autoReset.v1','choreBoard.lastReset.v1'];
+ const EXTRA_KEYS=['choreBoard.approval.v1','choreBoard.approvals.v1','choreBoard.timers.v1','choreBoard.activeTimers.v1','choreQuest.theme.perProfile.v1','choreQuest.completionModes.v1','choreQuest.sharedCompleted.v1','choreBoard.repeat.v1','choreBoard.lastDone.v1','choreBoard.autoReset.v1','choreBoard.lastReset.v1'];
  const listeners=[];let applying=false;
  const SYNCED=new Set(['choreQuest.family.v2','choreQuest.parentPin.v1','choreQuest.premiumStatus.v1',...EXTRA_KEYS]);
  const changed=k=>{if(!applying&&SYNCED.has(k))listeners.forEach(f=>{try{f(k);}catch(e){}});};
@@ -322,6 +322,15 @@ function lastKey(c,k){return c.id+'|'+(choreMode(c)==='individual'?k.id:'*');}
 function daysUntilDue(c,k){const n=repeatDays(c);if(n<=1||!k)return 0;const last=lastDone[lastKey(c,k)];if(last===undefined)return 0;return Math.max(0,n-(dayNum(new Date())-last));}
 function isDue(c,k){return daysUntilDue(c,k)===0;}
 const REPEAT_CHOICES=[[1,'Every day'],[2,'Every 2 days'],[3,'Every 3 days'],[4,'Every 4 days'],[5,'Every 5 days'],[7,'Every week'],[14,'Every 2 weeks'],[30,'Every month']];
+/* ---------- Parent approval & chore time limits (settings sync with the parent account) ---------- */
+const APPROVAL_KEY='choreBoard.approval.v1',APPROVALS_KEY='choreBoard.approvals.v1',TIMERS_KEY='choreBoard.timers.v1',ACTIVE_TIMERS_KEY='choreBoard.activeTimers.v1';
+const readMap=k=>{try{const r=JSON.parse(StorageAdapter.getItem(k));return r&&typeof r==='object'&&!Array.isArray(r)?r:{};}catch(e){return {};}};
+const saveMap=(k,v)=>{try{StorageAdapter.setItem(k,JSON.stringify(v));}catch(e){}};
+let approvals=readMap(APPROVALS_KEY),choreTimers=readMap(TIMERS_KEY),activeTimers=readMap(ACTIVE_TIMERS_KEY);
+const LOCAL_DEVICE=(()=>{let d=null;try{d=localStorage.getItem('choreBoard.deviceId.v1');if(!d){d='dev_'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);localStorage.setItem('choreBoard.deviceId.v1',d);}}catch(e){d='dev_local';}return d;})();
+function approvalOn(){try{return StorageAdapter.getItem(APPROVAL_KEY)==='1';}catch(e){return false;}}
+function timerFor(c){const t=c&&choreTimers[c.id];if(!t)return null;const m=Number(t.value)*(t.unit==='hr'?60:1);return m>0?{...t,mins:m}:null;}
+function fmtLeft(ms){const s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${String(m).padStart(2,'0')}:${String(x).padStart(2,'0')}`:`${m}:${String(x).padStart(2,'0')}`;}
 try{const savedModes=JSON.parse(StorageAdapter.getItem(CHORE_MODE_KEY));if(savedModes&&typeof savedModes==='object'&&!Array.isArray(savedModes))choreModes=savedModes;}catch(e){}
 function choreMode(chore){return choreModes[chore.id]||(/\blaundry\b/i.test(chore.name||'')?'individual':'shared');}
 function saveChoreModes(){try{StorageAdapter.setItem(CHORE_MODE_KEY,JSON.stringify(choreModes));}catch(e){toast('Could not save chore modes.');}}
@@ -669,6 +678,7 @@ function renderStats(){
  if(!ul.children.length){const li=document.createElement('li');li.className='ra-empty';li.textContent='Complete a chore to see activity here.';ul.append(li);}
  const sel=state.chores.find(c=>c.id===selectedId),meta=$('resultMeta');meta.innerHTML='';
  if(sel&&!spinning){const a=document.createElement('span');a.className='chip pts';a.textContent='⭐ +'+sel.points+' points';const b=document.createElement('span');b.className='chip';b.textContent=choreMode(sel)==='individual'?'Individual':'Shared';meta.append(a,b);}
+ renderApprovalBadge();{const lbl=approvalOn()?' Done! Send to a parent':' Complete Chore & Earn Points';[$('completeBtn'),$('popComplete')].forEach(b=>{if(b&&b.lastChild&&b.lastChild.nodeType===3)b.lastChild.textContent=lbl;});}
  $('shopBalance').textContent=k?k.points:0;$('completeBtn').disabled=!selectedId||spinning||!k;const center=$('wheelCenter');center.classList.toggle('disabled',spinning||!left||!k);center.setAttribute('aria-disabled',String(spinning||!left||!k));
 }
 let popTimer=null;
@@ -706,7 +716,7 @@ function renderManager(){
   individual.addEventListener('click',()=>{choreModes[c.id]='individual';saveChoreModes();renderAll();toast('Individual mode: each player can complete this chore.');});
   shared.addEventListener('click',()=>{choreModes[c.id]='shared';saveChoreModes();renderAll();toast('Shared mode: first player to complete it removes it for everyone.');});
   modeWrap.append(individual,shared);
-  const del=document.createElement('button');del.className='mini-btn delete-btn';del.textContent='Delete';del.addEventListener('click',()=>{state.chores=state.chores.filter(x=>x.id!==c.id);delete choreModes[c.id];delete choreRepeat[c.id];saveRepeat();Object.keys(lastDone).filter(key=>key.startsWith(c.id+'|')).forEach(key=>delete lastDone[key]);saveLastDone();saveChoreModes();if(selectedId===c.id)selectedId=null;save();renderAll();toast('Chore deleted.');});
+  const del=document.createElement('button');del.className='mini-btn delete-btn';del.textContent='Delete';del.addEventListener('click',()=>{state.chores=state.chores.filter(x=>x.id!==c.id);delete choreModes[c.id];delete choreRepeat[c.id];saveRepeat();if(choreTimers[c.id]){delete choreTimers[c.id];saveMap(TIMERS_KEY,choreTimers);}Object.keys(lastDone).filter(key=>key.startsWith(c.id+'|')).forEach(key=>delete lastDone[key]);saveLastDone();saveChoreModes();if(selectedId===c.id)selectedId=null;save();renderAll();toast('Chore deleted.');});
   const actions=document.createElement('div');actions.style.display='flex';actions.style.gap='5px';actions.append(edit,del);const controls=document.createElement('div');controls.className='chore-controls';controls.append(modeWrap,actions);
   const rep=document.createElement('label');rep.className='chore-repeat';rep.append(document.createTextNode('Frequency '));
   const sel=document.createElement('select');sel.setAttribute('aria-label','Frequency for '+c.name);
@@ -715,7 +725,19 @@ function renderManager(){
   sel.value=String(repeatDays(c));
   sel.addEventListener('change',()=>{const n=Number(sel.value);if(n>1)choreRepeat[c.id]=n;else delete choreRepeat[c.id];saveRepeat();if(selectedId===c.id)selectedId=null;renderAll();toast(n>1?'Frequency: '+sel.options[sel.selectedIndex].text.toLowerCase()+', counted from the last time it is done.':'Frequency: every day.');});
   rep.append(sel);const kd=kid(),wait=kd?daysUntilDue(c,kd):0;if(wait>0){const nx=document.createElement('span');nx.className='chore-next';nx.textContent='Back in '+wait+(wait===1?' day':' days');rep.append(nx);}
-  row.append(check,name,controls,rep);list.append(row);
+  const tl=document.createElement('div');tl.className='chore-timer';const tcfg=choreTimers[c.id]||{};
+  const tlab=document.createElement('span');
+  const tval=document.createElement('input');tval.type='number';tval.min='0';tval.max='999';tval.inputMode='numeric';tval.className='config-input short';tval.value=Number(tcfg.value)||0;tval.setAttribute('aria-label','Time limit for '+c.name+' (0 means no time limit)');
+  const tunit=document.createElement('select');tunit.setAttribute('aria-label','Time limit unit for '+c.name);[['min','min'],['hr','hours']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;tunit.append(o);});tunit.value=tcfg.unit==='hr'?'hr':'min';
+  const tmode=document.createElement('select');tmode.setAttribute('aria-label','When time runs out for '+c.name);[['back','then back on the wheel'],['penalty','then lose points']].forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;tmode.append(o);});tmode.value=tcfg.mode==='penalty'?'penalty':'back';
+  const tpen=document.createElement('input');tpen.type='number';tpen.min='1';tpen.max='10000';tpen.inputMode='numeric';tpen.className='config-input short';tpen.value=Number(tcfg.penalty)||Math.max(1,Number(c.points)||1);tpen.setAttribute('aria-label','Points lost for '+c.name);
+  const tpenl=document.createElement('span');tpenl.textContent='pts';
+  const showT=()=>{const on=Number(tval.value)>0;tunit.hidden=!on;tmode.hidden=!on;const pen=on&&tmode.value==='penalty';tpen.hidden=!pen;tpenl.hidden=!pen;tlab.textContent=on?'Time limit':'Time limit (0 = off)';};
+  const saveT=()=>{const v=Math.max(0,Math.round(Number(tval.value)||0));tval.value=v;if(v>0)choreTimers[c.id]={value:v,unit:tunit.value,mode:tmode.value,penalty:Math.max(1,Math.round(Number(tpen.value)||1))};else delete choreTimers[c.id];saveMap(TIMERS_KEY,choreTimers);showT();};
+  [tval,tunit,tmode,tpen].forEach(el=>el.addEventListener('change',saveT));tval.addEventListener('input',showT);tmode.addEventListener('input',showT);
+  tl.append(tlab,tval,tunit,tmode,tpen,tpenl);showT();
+  row.append(check,name,controls,rep,tl);list.append(row);
+
   if(locked){row.classList.add('locked');row.querySelectorAll('input,button').forEach(el=>el.disabled=true);const dl=row.querySelector('.delete-btn');if(dl)dl.disabled=false;const tag=document.createElement('button');tag.type='button';tag.className='mini-btn lock-tag';tag.innerHTML='<svg class="ico"><use href="#i-lock"/></svg> Premium';tag.onclick=()=>showUpgrade('Free includes your first '+tierRules().maxChores+' chores. Upgrade to use more.');row.append(tag);}
  });
 }
@@ -769,7 +791,7 @@ function previewSelectedSound(){
 }
 function norm(a){return((a%(Math.PI*2))+Math.PI*2)%(Math.PI*2);}
 function spin(){
- const list=active();if(spinning||!list.length||!kid())return;ensureAudio();markSpun();hidePopNow();spinning=true;if(kid())kid().pendingChoreId=null;selectedId=null;save();$('wheel').closest('.wheel-panel').classList.add('is-spinning');renderStats();$('resultKicker').textContent='The Wheel Is Choosing…';$('resultText').textContent='Good luck!';$('resultHint').textContent='The arrow decides!';
+ const list=active();if(spinning||!list.length||!kid())return;ensureAudio();markSpun();hidePopNow();spinning=true;if(kid()){kid().pendingChoreId=null;stopTimer(kid().id);}selectedId=null;save();$('wheel').closest('.wheel-panel').classList.add('is-spinning');renderStats();$('resultKicker').textContent='The Wheel Is Choosing…';$('resultText').textContent='Good luck!';$('resultHint').textContent='The arrow decides!';
  const SA=T().spinAnimation;
  const startR=rotation,target=startR+(SA==='quick'?4:SA==='steady'?5:6+Math.random()*3)*Math.PI*2+Math.random()*Math.PI*2,
  duration=SA==='quick'?3000:SA==='steady'?4200:SA==='bounce'?5600:SA==='slow'?7500:SA==='windup'?5400:5000,start=performance.now();let last=Math.floor(startR/(Math.PI*2/list.length));
@@ -778,11 +800,65 @@ function spin(){
  if(SA==='bounce'){const tot=target-startR,os=.22;if(t<.8){ease=(1-Math.pow(1-t/.8,3))*(tot+os)/tot;}else{const v=(t-.8)/.2;ease=1+os*Math.pow(1-v,2)*Math.cos(v*Math.PI*2.5)/tot;}}
  if(SA==='windup'){ease=t<.14?-.012*Math.sin(Math.PI*t/.14):1-Math.pow(1-(t-.14)/.86,4);}
  rotation=startR+(target-startR)*ease;drawWheel();const mark=Math.floor(rotation/(Math.PI*2/list.length));if(mark!==last){tone(520+Math.random()*95,.055,.045);kickPointer();last=mark;}if(t<1){requestAnimationFrame(frame);return;}
- rotation=norm(rotation);const step=Math.PI*2/list.length,relative=norm((-Math.PI/2-rotation)+Math.PI/2),idx=Math.floor((relative+1e-9)/step)%list.length,winner=list[idx];selectedId=winner.id;if(kid())kid().pendingChoreId=winner.id;save();spinning=false;$('wheel').closest('.wheel-panel').classList.remove('is-spinning');$('resultKicker').textContent='✨ Your Chore Is…';$('resultText').textContent=winner.name;$('resultHint').textContent=`Complete it to earn ${winner.points} points!`;[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.17,.12),i*90));popResult();renderStats();showResultPop();}
+ rotation=norm(rotation);const step=Math.PI*2/list.length,relative=norm((-Math.PI/2-rotation)+Math.PI/2),idx=Math.floor((relative+1e-9)/step)%list.length,winner=list[idx];selectedId=winner.id;if(kid()){kid().pendingChoreId=winner.id;startTimer(kid(),winner);}save();spinning=false;$('wheel').closest('.wheel-panel').classList.remove('is-spinning');$('resultKicker').textContent='✨ Your Chore Is…';$('resultText').textContent=winner.name;$('resultHint').textContent=`Complete it to earn ${winner.points} points!`;[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.17,.12),i*90));popResult();renderStats();showResultPop();}
  requestAnimationFrame(frame);
 }
+function startTimer(k,c){const t=timerFor(c);if(!k||!t)return;const cur=activeTimers[k.id];if(cur&&cur.choreId===c.id)return;activeTimers[k.id]={choreId:c.id,end:Date.now()+t.mins*60000,device:LOCAL_DEVICE};saveMap(ACTIVE_TIMERS_KEY,activeTimers);}
+function stopTimer(kidId){if(activeTimers[kidId]){delete activeTimers[kidId];saveMap(ACTIVE_TIMERS_KEY,activeTimers);}}
+function expireTimer(kidId){
+ const t=activeTimers[kidId],k=state.kids.find(x=>x.id===kidId);
+ if(!t||!k){stopTimer(kidId);return;}
+ const c=state.chores.find(x=>x.id===t.choreId),cfg=choreTimers[t.choreId]||{};
+ const still=k.pendingChoreId===t.choreId||(kid()&&kid().id===kidId&&selectedId===t.choreId);
+ delete activeTimers[kidId];saveMap(ACTIVE_TIMERS_KEY,activeTimers);
+ if(!still)return;
+ k.pendingChoreId=null;if(kid()&&kid().id===kidId&&selectedId===t.choreId){selectedId=null;resetResult();hidePopNow();}
+ const name=c?c.name:'the chore';
+ if(cfg.mode==='penalty'&&Number(cfg.penalty)>0){const p=Math.min(Number(cfg.penalty),Math.max(0,k.points));k.points-=p;state.history.push({type:'penalty',kidId:k.id,choreId:t.choreId,choreName:name,points:-p,date:new Date(t.end).toISOString()});save();toast(`⏰ Time's up! ${k.name} lost ${p} ${p===1?'point':'points'} for "${name}".`);}
+ else{save();toast(`⏰ Time's up! "${name}" went back on the wheel.`);}
+ renderAll();
+}
+function tickTimers(){
+ const now=Date.now();
+ Object.keys(activeTimers).forEach(id=>{const t=activeTimers[id];if(t&&t.end<=now&&(t.device===LOCAL_DEVICE||!t.device))expireTimer(id);});
+ const k=kid(),t=k&&activeTimers[k.id],show=!!(t&&t.choreId===selectedId&&!spinning);
+ const txt=show?'⏱ '+fmtLeft(t.end-now)+' left':'';
+ let chip=$('timerChip');if(show&&!chip&&$('resultMeta')){chip=document.createElement('span');chip.id='timerChip';chip.className='chip timer-chip';$('resultMeta').append(chip);}
+ if(chip){if(show){chip.textContent=txt;chip.classList.toggle('urgent',t.end-now<60000);}else chip.remove();}
+ const pm=$('popTimerText');if(pm){pm.textContent=txt;pm.hidden=!show;}
+}
+setInterval(tickTimers,1000);
+function pendingApprovals(){return Object.values(approvals).filter(x=>x&&state.kids.some(k=>k.id===x.kidId)).sort((x,y)=>String(x.date).localeCompare(String(y.date)));}
+function renderApprovalBadge(){const n=pendingApprovals().length,b=$('approvalBadge');if(!b)return;b.hidden=!n;$('approvalCount').textContent=n+' '+(n===1?'chore':'chores')+' waiting for approval';}
+function decideApproval(id,ok){
+ const a=approvals[id];if(!a)return;const k=state.kids.find(x=>x.id===a.kidId),c=state.chores.find(x=>x.id===a.choreId);
+ delete approvals[id];saveMap(APPROVALS_KEY,approvals);
+ if(k&&ok){k.points+=Number(a.points)||0;k.completed++;state.history.push({type:'chore',kidId:k.id,choreId:a.choreId,choreName:a.choreName,points:Number(a.points)||0,date:a.date});}
+ if(k&&!ok){k.completedChores=(k.completedChores||[]).filter(x=>x!==a.choreId);if(sharedDone.get(a.choreId)===k.id){sharedDone.delete(a.choreId);saveSharedCompleted();}if(c&&repeatDays(c)>1){delete lastDone[lastKey(c,k)];saveLastDone();}}
+ save();renderAll();renderApprovalList();
+}
+function renderApprovalList(){
+ const list=$('approvalList');if(!list)return;list.innerHTML='';const items=pendingApprovals();
+ $('approveAll').hidden=items.length<2;
+ if(!items.length){const p=document.createElement('p');p.className='config-note';p.textContent='Nothing waiting. Nice work, everyone! 🎉';list.append(p);return;}
+ items.forEach(a=>{const k=state.kids.find(x=>x.id===a.kidId);const row=document.createElement('div');row.className='approval-row';
+  const who=document.createElement('div');who.className='approval-who';const em=document.createElement('span');em.className='approval-emo';em.textContent=kidEmoji(k);
+  const txt=document.createElement('div');const t1=document.createElement('strong');t1.textContent=a.choreName;const t2=document.createElement('small');const d=new Date(a.date);t2.textContent=`${k.name} · +${a.points} pts · ${isNaN(d)?'':d.toLocaleString([],{weekday:'short',hour:'numeric',minute:'2-digit'})}`;txt.append(t1,t2);who.append(em,txt);
+  const yes=document.createElement('button');yes.type='button';yes.className='mini-btn approve-yes';yes.textContent='✓ Approve';yes.onclick=()=>decideApproval(a.id,true);
+  const no=document.createElement('button');no.type='button';no.className='mini-btn approve-no';no.textContent='✗ Not done';no.setAttribute('aria-label','Not done: put '+a.choreName+' back on the wheel');no.onclick=()=>decideApproval(a.id,false);
+  const btns=document.createElement('div');btns.className='approval-btns';btns.append(yes,no);row.append(who,btns);list.append(row);});
+}
+function openApprovals(){renderApprovalList();open('approvalsBackdrop');}
 function completeChore(){
- const k=kid(),c=state.chores.find(x=>x.id===selectedId);if(!k||!c||spinning)return;hidePopNow();
+ const k=kid(),c=state.chores.find(x=>x.id===selectedId);if(!k||!c||spinning)return;hidePopNow();stopTimer(k.id);
+ if(approvalOn()){
+  const id=makeId();approvals[id]={id,kidId:k.id,choreId:c.id,choreName:c.name,points:c.points,date:new Date().toISOString()};saveMap(APPROVALS_KEY,approvals);
+  if(repeatDays(c)>1){lastDone[lastKey(c,k)]=dayNum(new Date());saveLastDone();}
+  if(choreMode(c)==='individual'){k.completedChores=[...new Set([...(k.completedChores||[]),c.id])];}else{sharedDone.set(c.id,k.id);saveSharedCompleted();}
+  k.pendingChoreId=null;selectedId=null;save();popResult();tone(880,.12,.14);
+  $('resultKicker').textContent='Sent for approval ⏳';$('resultText').textContent=`+${c.points} points soon!`;$('resultHint').textContent=`${k.name}, a parent will check "${c.name}" and approve your points.`;
+  renderAll();return;
+ }
  k.points+=c.points;k.completed++;if(repeatDays(c)>1){lastDone[lastKey(c,k)]=dayNum(new Date());saveLastDone();}state.history.push({type:'chore',kidId:k.id,choreId:c.id,choreName:c.name,points:c.points,date:new Date().toISOString()});if(choreMode(c)==='individual'){k.completedChores=[...new Set([...(k.completedChores||[]),c.id])];}else{sharedDone.set(c.id,k.id);saveSharedCompleted();}k.pendingChoreId=null;
  const celebration=T().celebrationSound||'victoryFanfare';selectedId=null;save();playCelebrationSound(celebration);if(themeSettings.celebrationEnabled!==false)celebrateBurst();else popResult();$('resultKicker').textContent='Quest Completed! 🎉';$('resultText').textContent=`+${c.points} points!`;$('resultHint').textContent=`${k.name}, great work on "${c.name}"!`;tone(880,.12,.14);setTimeout(()=>tone(1175,.16,.13),100);renderAll();
 }
@@ -796,7 +872,7 @@ function openManualSelect(){
 function confirmManualSelect(){
  const c=active().find(x=>x.id===$('manualChoreSelect').value),k=kid();
  if(!c||!k){toast('Choose an available chore.');return;}
- selectedId=c.id;k.pendingChoreId=c.id;save();$('resultKicker').textContent='Your Chosen Task';$('resultText').textContent=c.name;$('resultHint').textContent=`Complete it to earn ${c.points} points!`;close('manualBackdrop');renderStats();showResultPop();
+ selectedId=c.id;k.pendingChoreId=c.id;startTimer(k,c);save();$('resultKicker').textContent='Your Chosen Task';$('resultText').textContent=c.name;$('resultHint').textContent=`Complete it to earn ${c.points} points!`;close('manualBackdrop');renderStats();showResultPop();
 }
 
 function localDayStart(date){return new Date(date.getFullYear(),date.getMonth(),date.getDate());}
@@ -811,17 +887,17 @@ function renderChoreHistory(){
  const k=kid(),list=$('historyList'),now=new Date(),range=historyRange(historyPeriod,now);
  $('historySubtitle').textContent=k?`Chores completed and prizes redeemed by ${k.name}.`:'No player selected.';
  document.querySelectorAll('[data-history-period]').forEach(btn=>{const active=btn.dataset.historyPeriod===historyPeriod;btn.classList.toggle('active',active);btn.setAttribute('aria-selected',String(active));});
- const entries=(state.history||[]).filter(item=>(item.type==='chore'||item.type==='prize')&&item.kidId===k?.id&&item.date).filter(item=>{const d=new Date(item.date);return !Number.isNaN(d.getTime())&&d>=range.start&&d<range.end;}).sort((a,b)=>new Date(b.date)-new Date(a.date));
+ const entries=(state.history||[]).filter(item=>(item.type==='chore'||item.type==='prize'||item.type==='penalty')&&item.kidId===k?.id&&item.date).filter(item=>{const d=new Date(item.date);return !Number.isNaN(d.getTime())&&d>=range.start&&d<range.end;}).sort((a,b)=>new Date(b.date)-new Date(a.date));
  const label=historyPeriod==='daily'?'today':historyPeriod==='weekly'?'this week':'this month';
- const nChores=entries.filter(e=>e.type==='chore').length,nPrizes=entries.length-nChores;$('historySummary').textContent=`${nChores} ${nChores===1?'chore':'chores'} completed · ${nPrizes} ${nPrizes===1?'prize':'prizes'} redeemed ${label}`;
+ const nChores=entries.filter(e=>e.type==='chore').length,nPrizes=entries.filter(e=>e.type==='prize').length;$('historySummary').textContent=`${nChores} ${nChores===1?'chore':'chores'} completed · ${nPrizes} ${nPrizes===1?'prize':'prizes'} redeemed ${label}`;
  list.innerHTML='';
  if(!entries.length){list.innerHTML=`<div class="history-empty">Nothing ${label} yet. Finish a chore or redeem a prize and it will appear here.</div>`;return;}
  entries.forEach(item=>{
   const row=document.createElement('div');row.className='history-entry';
   const main=document.createElement('div');main.className='history-entry-main';
-  const name=document.createElement('div');name.className='history-entry-name';name.textContent=item.type==='prize'?'🎁 '+(item.prizeName||'Prize'):(item.choreName||'Completed chore');
+  const name=document.createElement('div');name.className='history-entry-name';name.textContent=item.type==='prize'?'🎁 '+(item.prizeName||'Prize'):item.type==='penalty'?'⏰ Time ran out: '+(item.choreName||'chore'):(item.choreName||'Completed chore');
   const date=document.createElement('div');date.className='history-entry-date';date.textContent=new Date(item.date).toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
-  const points=document.createElement('div');points.className='history-entry-points';if(item.type==='prize'){points.textContent=`−${Number(item.cost)||0} pts`;points.classList.add('spent');}else points.textContent=`+${Number(item.points)||0} pts`;
+  const points=document.createElement('div');points.className='history-entry-points';if(item.type==='prize'){points.textContent=`−${Number(item.cost)||0} pts`;points.classList.add('spent');}else if(item.type==='penalty'){points.textContent=`−${Math.abs(Number(item.points)||0)} pts`;points.classList.add('spent');}else points.textContent=`+${Number(item.points)||0} pts`;
   main.append(name,date);row.append(main,points);list.append(row);
  });
 }
@@ -916,6 +992,11 @@ function openGoalPicker(){
  open('goalBackdrop');
 }
 $('nextPrize').addEventListener('click',openGoalPicker);
+$('approvalToggle').checked=approvalOn();
+$('approvalToggle').addEventListener('change',()=>{try{StorageAdapter.setItem(APPROVAL_KEY,$('approvalToggle').checked?'1':'0');}catch(e){}renderAll();toast($('approvalToggle').checked?'Finished chores now wait for a parent to approve.':'Finished chores earn points right away.');});
+$('approvalBadge').addEventListener('click',()=>requireParent('Parents only: solve this to approve chores.',openApprovals));
+$('approveAll').addEventListener('click',()=>{pendingApprovals().forEach(a=>decideApproval(a.id,true));toast('All approved! ⭐');});
+
 $('nextPrize').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openGoalPicker();}});
 // Typed-but-not-added text is cleared whenever Configure closes (X, Save Settings or Back).
 /* ---------- Website only: "Get the app" (never shown inside the Android app) ---------- */
@@ -1029,6 +1110,7 @@ $('privacyBtn').addEventListener('click',()=>requireParent('Parents only: solve 
   const hasDone=state.kids.some(p=>(p.completedChores||[]).length||p.pendingChoreId)||sharedDone.size;
   if(!hasDone&&!(mode==='all'&&Object.keys(lastDone).length)){toast('There are no finished chores to reset.');return;}
   state.kids.forEach(p=>{p.completedChores=[];p.pendingChoreId=null;});sharedDone.clear();saveSharedCompleted();
+  activeTimers={};saveMap(ACTIVE_TIMERS_KEY,activeTimers);
   if(mode==='all'){lastDone={};saveLastDone();}
   selectedId=null;save();resetResult();renderAll();
   toast(mode==='all'?'All chores are back on the wheel for every player.':'Daily chores are back on the wheel for every player.');
@@ -1062,11 +1144,11 @@ document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',
 function reloadFromStorage(){
  const obj=k=>{try{const r=JSON.parse(StorageAdapter.getItem(k));return r&&typeof r==='object'&&!Array.isArray(r)?r:{};}catch(e){return {};}};
  state=loadState();
- choreRepeat=obj(REPEAT_KEY);lastDone=obj(LASTDONE_KEY);choreModes=obj(CHORE_MODE_KEY);themesByKid=obj(THEME_KEY);
+ choreRepeat=obj(REPEAT_KEY);lastDone=obj(LASTDONE_KEY);approvals=obj(APPROVALS_KEY);choreTimers=obj(TIMERS_KEY);activeTimers=obj(ACTIVE_TIMERS_KEY);choreModes=obj(CHORE_MODE_KEY);themesByKid=obj(THEME_KEY);
  sharedDone=new Map(Object.entries(obj(SHARED_DONE_KEY)).map(([id,k])=>[String(id),String(k)]));
  if(!state.kids.some(k=>k.id===currentKidId))currentKidId=state.kids[0]?.id||null;
  const k=kid();if(selectedId&&!activeForKid(k).some(c=>c.id===selectedId))selectedId=null;
- try{$('autoResetToggle').checked=autoResetOn();}catch(e){}
+ try{$('autoResetToggle').checked=autoResetOn();$('approvalToggle').checked=approvalOn();}catch(e){}
  loadProfileTheme();renderAll();try{renderParentSettings();}catch(e){}
  checkMidnightReset();
 }

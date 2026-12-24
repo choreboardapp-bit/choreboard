@@ -553,3 +553,29 @@ body.previewing header,body.previewing .kid-strip,body.previewing .layout,body.p
 .store-badge{display:inline-block;margin:6px 0 2px}
 .store-badge img{height:48px;width:auto;display:block}
 .store-fallback{display:inline-block;padding:10px 16px;border-radius:12px;background:#1f1f1f;color:#fff;font-weight:850}
+
+/* Parent approval */
+.approval-badge{display:flex;align-items:center;gap:8px;margin:10px auto 0;padding:9px 16px;border-radius:999px;border:0;background:#fff3d6;color:#7a4b00;font:inherit;font-weight:900;font-size:15px;box-shadow:0 4px 0 #f0d79a,0 8px 18px #2b1a5a22;cursor:pointer}
+.approval-badge[hidden]{display:none}
+.approval-list{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.approval-row{display:flex;flex-direction:column;gap:10px;padding:12px 14px;border-radius:16px;background:#fff;border:1.5px solid #e8e1fa}
+.approval-who{display:flex;gap:10px;align-items:center}
+.approval-emo{font-size:26px;width:34px;text-align:center}
+.approval-who strong{display:block;font-size:16px;color:#292443}
+.approval-who small{display:block;color:#6f6888;font-size:13px;font-weight:700}
+.approval-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.approval-btns .mini-btn{padding:10px;font-weight:900}
+.approve-yes{background:#e7f7ee!important;color:#1d7a46!important;border-color:#bfe6cf!important}
+.approve-no{background:#fdecef!important;color:#b23a55!important;border-color:#f3c7d1!important}
+#approveAll{margin-top:4px}
+#approvalsBackdrop{z-index:15}
+/* Chore time limits */
+.chore-timer{grid-column:2;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;font-weight:800;color:var(--p-ink,#292443);margin-top:4px}
+.chore-timer select{padding:6px 8px;border-radius:10px;border:1.5px solid var(--ui-border,#e8e1fa);background:#fff;color:#292443;font:inherit;font-weight:750}
+.chore-timer .config-input.short{width:64px;padding:6px 8px}
+.chore-timer [hidden]{display:none}
+.timer-chip{background:#e8f1ff!important;color:#1f4fb8!important;font-variant-numeric:tabular-nums}
+.timer-chip.urgent{background:#fdecef!important;color:#b23a55!important}
+.pop-countdown{margin-top:6px;font-weight:900;font-size:18px;color:#1f4fb8;font-variant-numeric:tabular-nums}
+.pop-countdown[hidden]{display:none}
+.chore-timer input.config-input{width:68px!important;flex:0 0 68px!important;min-width:0}.chore-timer select{flex:0 0 auto;width:auto}

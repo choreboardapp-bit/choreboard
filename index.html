@@ -57,6 +57,7 @@
  <div class="brand"><div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="34" height="34"><path d="M24 25L24.00 7.00A18 18 0 0 1 34.58 10.44Z" fill="#ff7197" stroke="#fff" stroke-width="1.1"/><path d="M24 25L34.58 10.44A18 18 0 0 1 41.12 19.44Z" fill="#ffd166" stroke="#fff" stroke-width="1.1"/><path d="M24 25L41.12 19.44A18 18 0 0 1 41.12 30.56Z" fill="#65d9b5" stroke="#fff" stroke-width="1.1"/><path d="M24 25L41.12 30.56A18 18 0 0 1 34.58 39.56Z" fill="#70baff" stroke="#fff" stroke-width="1.1"/><path d="M24 25L34.58 39.56A18 18 0 0 1 24.00 43.00Z" fill="#a45ce8" stroke="#fff" stroke-width="1.1"/><path d="M24 25L24.00 43.00A18 18 0 0 1 13.42 39.56Z" fill="#ff7197" stroke="#fff" stroke-width="1.1"/><path d="M24 25L13.42 39.56A18 18 0 0 1 6.88 30.56Z" fill="#ffd166" stroke="#fff" stroke-width="1.1"/><path d="M24 25L6.88 30.56A18 18 0 0 1 6.88 19.44Z" fill="#65d9b5" stroke="#fff" stroke-width="1.1"/><path d="M24 25L6.88 19.44A18 18 0 0 1 13.42 10.44Z" fill="#70baff" stroke="#fff" stroke-width="1.1"/><path d="M24 25L13.42 10.44A18 18 0 0 1 24.00 7.00Z" fill="#a45ce8" stroke="#fff" stroke-width="1.1"/><circle cx="24" cy="25" r="18" fill="none" stroke="#fff" stroke-width="3"/><circle cx="24.00" cy="7.00" r="1.4" fill="#fff"/><circle cx="34.58" cy="10.44" r="1.4" fill="#fff"/><circle cx="41.12" cy="19.44" r="1.4" fill="#fff"/><circle cx="41.12" cy="30.56" r="1.4" fill="#fff"/><circle cx="34.58" cy="39.56" r="1.4" fill="#fff"/><circle cx="24.00" cy="43.00" r="1.4" fill="#fff"/><circle cx="13.42" cy="39.56" r="1.4" fill="#fff"/><circle cx="6.88" cy="30.56" r="1.4" fill="#fff"/><circle cx="6.88" cy="19.44" r="1.4" fill="#fff"/><circle cx="13.42" cy="10.44" r="1.4" fill="#fff"/><circle cx="24" cy="25" r="5.2" fill="#fff"/><circle cx="24" cy="25" r="2.4" fill="#ffd166"/><path d="M19 1.6h10L24 11.5z" fill="#fff" stroke="#2d2447" stroke-width="1.2" stroke-linejoin="round"/></svg></div><div><h1>ChoreBoard Wheel</h1><p class="tagline">Spin the wheel. Do the chore. Earn rewards.</p></div></div>
 </header>
 <div class="kid-strip" id="kidStrip"></div>
+<button class="approval-badge" id="approvalBadge" type="button" hidden>⏳ <span id="approvalCount">0 chores waiting for approval</span></button>
 
 <section id="wheelView">
  <main class="layout">
@@ -86,7 +87,7 @@
  <button class="getapp-btn" id="getAppBtn" type="button">📱 Get the app on your phone or tablet</button>
  <button class="getapp-x" id="getAppHide" type="button" aria-label="Hide this">×</button>
 </div>
-<div class="app-version" id="appVersion" aria-label="App version">ChoreBoard Wheel · v1.7</div>
+<div class="app-version" id="appVersion" aria-label="App version">ChoreBoard Wheel · v1.8</div>
 </div>
 
 <div class="modal-backdrop" id="shopBackdrop"><section class="modal shop-modal" role="dialog" aria-modal="true" aria-label="Prize Shop"><button class="close shop-close" data-close="shopBackdrop" aria-label="Close prize shop">×</button>
@@ -117,6 +118,8 @@
    <li><strong>Configure</strong> is where you add players, chores and prizes. Each chore shows its points next to its name. Set the points when you add a chore, or tap <em>Edit</em> to change its name or points. To give a bonus or take points away, open <em>Configure</em>, go to <em>Players</em>, change the number under <em>Current points</em>, and press <em>Save Settings</em>.</li>
    <li><strong>Customize</strong> changes the colors, wheel, sounds and animations. Each player can have their own look.</li>
    <li><strong>Chore frequency.</strong> In <em>Configure &rarr; Chores</em>, each chore has a <em>Frequency</em>, from every day to once a month. It counts from the last time the chore was done, so a chore set to every 3 days returns 3 days after it was finished.</li>
+   <li><strong>Parent approval (optional).</strong> Turn on <em>Parent approves finished chores</em> in <em>Configure &rarr; Parent</em>, and finished chores wait for you before points are added. A badge on the main screen shows how many are waiting.</li>
+   <li><strong>Time limits (optional).</strong> In <em>Configure &rarr; Chores</em>, give any chore a time limit in minutes or hours (0 means no limit). A countdown shows after the spin. If time runs out, the chore goes back on the wheel or the player loses points, whichever you choose.</li>
    <li><strong>Resetting chores.</strong> Daily chores (frequency <em>Every day</em>) go back on the wheel automatically every midnight, and points are kept. Chores with a longer frequency come back on their own schedule. In <em>Configure &rarr; Parent</em> you can turn off the midnight reset, or reset right away: <em>Reset daily chores</em> brings back only the every-day chores, and <em>Reset all chores</em> brings back every chore, including ones waiting on their frequency.</li>
    <li><strong>Parent PIN (optional).</strong> A 4-digit PIN locks <em>Configure</em> (including chore resets) and the parent account screens, so kids can't change points, chores or prizes. Kids can still spin, finish chores, spend points on prizes and change their colors in <em>Customize</em>. To turn it on, go to <em>Configure &rarr; Parent</em>. If you're signed in to a parent account, the same PIN works on all your synced devices.</li>
    <li><strong>If you forget your PIN.</strong> On a device that's signed in to your parent account, tap <em>Forgot PIN?</em> on the PIN screen and confirm your account password (or sign in with Google again). The PIN is removed on all your devices, and you can set a new one. On a device that isn't signed in, a forgotten PIN can't be recovered, so write it down.</li>
@@ -129,7 +132,7 @@
  <p class="config-note intro-note">Need a reminder? Tap the <strong>?</strong> on the wheel any time.<span id="introGetApp" hidden><br><button class="link-btn" id="introGetAppBtn" type="button" style="display:inline;margin:0">📱 Get the app for your phone or tablet</button></span></p>
 </section></div>
 <div class="result-pop" id="resultPop" hidden><div class="pop-card" role="dialog" aria-modal="true" aria-label="Your chore">
- <div class="pop-kicker" id="popKicker">Your chore is…</div><div class="pop-text" id="popText"></div><div class="pop-meta" id="popMeta"></div>
+ <div class="pop-kicker" id="popKicker">Your chore is…</div><div class="pop-text" id="popText"></div><div class="pop-meta" id="popMeta"></div><div class="pop-countdown" id="popTimerText" hidden></div>
  <button class="complete-btn pop-complete" id="popComplete" type="button"><svg class="ico"><use href="#i-check"/></svg> Complete Chore &amp; Earn Points</button>
  <button class="pop-later" id="popLater" type="button">Do it later — let the next player spin</button>
  <div class="pop-timer"><i></i></div></div></div>
@@ -215,6 +218,11 @@
  </section>
  </div>
 </section></div>
+<div class="modal-backdrop" id="approvalsBackdrop"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="approvalsTitle"><button class="close" data-close="approvalsBackdrop" aria-label="Close">×</button>
+ <div class="modal-head"><div><h2 id="approvalsTitle">⏳ Waiting for approval</h2><p>Approve to add the points, or choose Not done to put the chore back on the wheel.</p></div></div>
+ <button class="save-config" id="approveAll" type="button" hidden>✓ Approve all</button>
+ <div class="approval-list" id="approvalList"></div>
+</section></div>
 <div class="modal-backdrop" id="goalBackdrop"><section class="modal goal-modal" role="dialog" aria-modal="true" aria-labelledby="goalTitle"><button class="close" data-close="goalBackdrop" aria-label="Close">×</button>
  <div class="modal-head"><div><h2 id="goalTitle">🎯 Pick your prize goal</h2><p id="goalSub">Choose the prize you're saving up for.</p></div></div>
  <div class="goal-list" id="goalList"></div>
@@ -250,6 +258,10 @@
   <div class="config-row"><label for="pinToggle" style="flex:1;font-weight:750">Require a PIN to open Configure</label><input id="pinToggle" type="checkbox" role="switch" aria-label="Require a PIN to open Configure"></div>
   <div class="config-row" id="pinSetRow" style="display:none"><input class="config-input" id="newParentPin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" pattern="[0-9]{4}" placeholder="4-digit PIN" aria-label="New 4-digit PIN"><button class="mini-btn" id="saveParentPinBtn" type="button">Save PIN</button></div>
   <p class="config-note" id="pinStatus">No PIN is set. Anyone can open Configure.</p>
+  <div class="reset-box">
+   <div class="config-row" style="margin:0"><label for="approvalToggle" style="flex:1;font-weight:800;font-size:16px">Parent approves finished chores</label><input id="approvalToggle" type="checkbox" role="switch" aria-label="Parent approves finished chores"></div>
+   <p class="config-note" style="margin:6px 0 0">When on, tapping Complete sends the chore to you first. Points are added after you approve it. A badge on the main screen shows how many are waiting.</p>
+  </div>
   <div class="reset-box">
    <div style="font-weight:800;font-size:16px">Reset chores</div>
    <p class="config-note" style="margin:4px 0 10px">Puts finished chores back on the wheel for every player. Points and history are kept.</p>
