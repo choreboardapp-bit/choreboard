@@ -57,14 +57,66 @@ window.CloudSync = (() => {
     (local || []).forEach(x => { if (!m.has(String(x.id))) m.set(String(x.id), x); });
     return [...m.values()];
   }
-  function merge(cloud, local) {
+  const nameKey = x => String((x && x.name) || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const eventKey = e => [e.type, e.kidId, e.date, e.choreId || '', e.prizeId || e.prizeName || ''].join('|');
+  // The same player, chore or prize set up separately on two devices has two different ids. Pair them by name
+  // and give this device's copy the account's id everywhere, so combining doesn't create doubles.
+  function alignIds(cloud, local) {
+    const map = new Map();
+    ['kids', 'chores', 'prizes'].forEach(list => {
+      const c = cloud[list] || [], l = local[list] || [];
+      const cIds = new Set(c.map(x => String(x.id))), taken = new Set(l.map(x => String(x.id)).filter(id => cIds.has(id)));
+      l.forEach(x => {
+        if (cIds.has(String(x.id)) || !nameKey(x)) return;
+        const m = c.find(y => !taken.has(String(y.id)) && nameKey(y) === nameKey(x));
+        if (m) { taken.add(String(m.id)); map.set(String(x.id), String(m.id)); }
+      });
+    });
+    if (!map.size) return { local, map };
+    const id = v => String(v).split('|').map(part => map.get(part) || part).join('|');   // some keys are "chore|player"
+    const walk = v => Array.isArray(v) ? v.map(walk)
+      : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [id(k), walk(x)]))
+      : typeof v === 'string' ? id(v) : v;
+    const out = { ...local, kids: walk(local.kids || []), chores: walk(local.chores || []), prizes: walk(local.prizes || []), history: walk(local.history || []), extras: {} };
+    Object.entries(local.extras || {}).forEach(([k, raw]) => { try { out.extras[k] = JSON.stringify(walk(JSON.parse(raw))); } catch (e) { out.extras[k] = raw; } });
+    return { local: out, map };
+  }
+  // What this device's own history did to one player's points (entries the account has never seen).
+  function deviceActivity(kidId, local, seen) {
+    let points = 0, done = 0;
+    const all = local.history || [], num = v => Number(v) || 0;
+    all.forEach(e => {
+      if (seen.has(eventKey(e))) return;
+      if (e.type === 'familyPrize' && e.action === 'remove') {            // removing a family prize gives the points back
+        const last = all.filter(x => x.type === 'familyPrize' && x.action === 'redeem' && x.fpId === e.fpId).map(x => String(x.date)).sort().pop() || '';
+        all.forEach(x => { if (x.type === 'familyGive' && x.fpId === e.fpId && x.kidId === kidId && String(x.date) > last) points += num(x.points); });
+      }
+      if (e.kidId !== kidId) return;
+      if (e.type === 'chore') { points += num(e.points); done++; }
+      else if (e.type === 'penalty') points += num(e.points);
+      else if (e.type === 'prize') points -= num(e.cost);
+      else if (e.type === 'familyGive') points -= num(e.points);
+    });
+    return { points, done };
+  }
+  // First sign-in, "Combine both". Where something is on both sides the account's name and settings are kept,
+  // and what was earned or spent on this device is added to that player's points.
+  function merge(cloud, device) {
+    const { local, map } = alignIds(cloud, device);
+    const seen = new Set((cloud.history || []).map(eventKey)), joined = new Set(map.values());
+    const lk = new Map((local.kids || []).map(k => [String(k.id), k]));
     const out = { ...local, ...cloud };
-    out.kids = unionById(cloud.kids, local.kids);
+    out.kids = unionById(cloud.kids, local.kids).map(k => {
+      const l = lk.get(String(k.id));
+      if (!l || l === k) return k;
+      const add = joined.has(String(k.id)) ? { points: Number(l.points) || 0, done: Number(l.completed) || 0 } : deviceActivity(String(k.id), local, seen);
+      return { ...l, ...k, points: Math.max(0, (Number(k.points) || 0) + add.points), completed: Math.max(0, (Number(k.completed) || 0) + add.done),
+        completedChores: [...new Set([...(k.completedChores || []), ...(l.completedChores || [])])] };
+    });
     out.chores = unionById(cloud.chores, local.chores);
     out.prizes = unionById(cloud.prizes, local.prizes);
-    const key = e => [e.type, e.kidId, e.date, e.choreId || '', e.prizeId || e.prizeName || ''].join('|');
     const hm = new Map();
-    [...(local.history || []), ...(cloud.history || [])].forEach(e => hm.set(key(e), e));
+    [...(local.history || []), ...(cloud.history || [])].forEach(e => hm.set(eventKey(e), e));
     out.history = [...hm.values()].sort((a, b) => String(a.date).localeCompare(String(b.date)));
     out.parent_pin = cloud.parent_pin || local.parent_pin || '';
     out.is_premium = !!(cloud.is_premium || local.is_premium);
@@ -235,14 +287,23 @@ window.CloudSync = (() => {
   }
 
   /* ---------- first sign-in on this device ---------- */
-  function askMerge() {
+  function describe(h) {
+    const kids = (h.kids || []).map(k => (k.name || 'Player') + ' ' + (Number(k.points) || 0) + ' pts');
+    return kids.length > 4 ? kids.slice(0, 4).join(', ') + ' and ' + (kids.length - 4) + ' more' : kids.join(', ') || 'No players';
+  }
+  function askMerge(local, row) {
     return new Promise(resolve => {
       let done = false;
       const finish = v => { if (done) return; done = true; clearInterval(watch); H.close('mergeBackdrop'); resolve(v); };
+      $('mergeDeviceInfo').textContent = describe(local);
+      $('mergeAccountInfo').textContent = describe(row.data || {});
       $('mergeCombine').onclick = () => finish('merge');
       $('mergeCloud').onclick = () => finish('cloud');
+      $('mergeDevice').onclick = () => { if (confirm('Replace everything in your parent account with what is on this device? Your other signed-in devices will change too. This can\'t be undone.')) finish('device'); };
+      $('mergeCancel').onclick = () => finish('cancel');
       H.open('mergeBackdrop');
-      const watch = setInterval(() => { if ($('mergeBackdrop').style.display !== 'flex') finish('merge'); }, 500);
+      // Closed with Back, Escape or a tap outside: never pick for the parent.
+      const watch = setInterval(() => { if ($('mergeBackdrop').style.display !== 'flex') finish('cancel'); }, 300);
     });
   }
   async function linkDevice() {
@@ -262,12 +323,18 @@ window.CloudSync = (() => {
         ls.set(LINKED_KEY, user.id); linking = false; ls.del(DIRTY_KEY); applyRow(row, true);
         toast('Your household was loaded from your parent account.');
       } else {
-        const choice = await askMerge();
+        const choice = await askMerge(local, row);
+        if (choice === 'cancel') {
+          linking = false; await sb.auth.signOut({ scope: 'local' });
+          toast('Nothing was changed. This device is signed out.'); return;
+        }
         ls.set(LINKED_KEY, user.id); linking = false; ls.del(DIRTY_KEY);
         setBase(row.data, row.updated_at);
         if (choice === 'merge') {
           H.adapter.fromHousehold(merge(row.data || {}, local)); H.reload(); await push();
-          toast('This device was combined with your parent account.');
+          toast('Combined. This device and your account now match.');
+        } else if (choice === 'device') {
+          await push(); toast(state === 'synced' ? 'Your account now uses this device\u2019s data.' : 'Your account will update when you are back online.');
         } else { applyRow(row, true); toast('This device now uses your parent account’s household.'); }
       }
       armed = true; subscribe(); setState('synced');
@@ -343,7 +410,7 @@ window.CloudSync = (() => {
     $('acctSyncNow').onclick = () => guard(async () => { msg('Syncing…'); await pull(); msg('Up to date.'); });
     $('acctSignOut').onclick = () => guard(async () => {
       if (ls.get(DIRTY_KEY) === '1') await push();
-      await sb.auth.signOut(); msg('Signed out. This device keeps a copy and works offline.');
+      await sb.auth.signOut({ scope: 'local' }); msg('Signed out. This device keeps a copy and works offline.');
     });
     $('acctDelete').onclick = () => guard(async () => {
       if (($('acctDeleteConfirm').value || '').trim().toUpperCase() !== 'DELETE') return msg('Type DELETE in the box to confirm.');

@@ -87,7 +87,7 @@
  <button class="getapp-btn" id="getAppBtn" type="button">📱 Get the app on your phone or tablet</button>
  <button class="getapp-x" id="getAppHide" type="button" aria-label="Hide this">×</button>
 </div>
-<div class="app-version" id="appVersion" aria-label="App version">ChoreBoard Wheel · v1.9</div>
+<div class="app-version" id="appVersion" aria-label="App version">ChoreBoard Wheel · v1.9.1</div>
 </div>
 
 <div class="modal-backdrop" id="shopBackdrop"><section class="modal shop-modal" role="dialog" aria-modal="true" aria-label="Prize Shop"><button class="close shop-close" data-close="shopBackdrop" aria-label="Close prize shop">×</button>
@@ -185,13 +185,17 @@
  <p class="config-note" id="acctMsg" aria-live="polite"></p>
 </section></div>
 <div class="modal-backdrop" id="mergeBackdrop"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="mergeTitle">
- <div class="modal-head"><div><h2 id="mergeTitle">This device already has a family set up</h2><p>Your parent account also has saved data. What would you like to do?</p></div></div>
- <div class="modal-section">
-  <button class="save-config" id="mergeCombine" type="button">Combine both (keeps everything)</button>
-  <p class="config-note">Players, chores, prizes and history from this device are added to your account.</p>
-  <button class="mini-btn" id="mergeCloud" type="button" style="width:100%;padding:12px;margin-top:6px">Use my account's data on this device</button>
-  <p class="config-note">This device's current players and points are replaced by the ones saved in your account.</p>
+ <div class="modal-head"><div><h2 id="mergeTitle">Choose which data to keep</h2><p>This device and your parent account both have saved data.</p></div></div>
+ <dl class="merge-compare"><div><dt>On this device</dt><dd id="mergeDeviceInfo"></dd></div><div><dt>In your account</dt><dd id="mergeAccountInfo"></dd></div></dl>
+ <div class="merge-options">
+  <div class="merge-option"><button class="save-config" id="mergeCombine" type="button">Combine both</button>
+   <p>Adds this device's data and points to your account. If something is on both, your account's settings are kept.</p></div>
+  <div class="merge-option"><button class="mini-btn" id="mergeCloud" type="button">Keep my account's data</button>
+   <p>Your account stays as it is. The data on <strong>this device</strong> is replaced.</p></div>
+  <div class="merge-option"><button class="mini-btn" id="mergeDevice" type="button">Keep this device's data</button>
+   <p>This device stays as it is. The data in <strong>your account</strong> and on your other devices is replaced.</p></div>
  </div>
+ <button class="merge-cancel" id="mergeCancel" type="button">Cancel and sign out (nothing changes)</button>
 </section></div>
 <div class="modal-backdrop" id="getAppBackdrop"><section class="modal getapp-modal" role="dialog" aria-modal="true" aria-labelledby="getAppTitle"><button class="close" data-close="getAppBackdrop" aria-label="Close">×</button>
  <div class="modal-head"><div><h2 id="getAppTitle">Get the app</h2><p>ChoreBoard Wheel already works right here in your browser. Put it on your home screen and it opens just like an app.</p></div></div>
@@ -229,7 +233,7 @@
 </section></div>
 <div class="modal-backdrop" id="parentalGateBackdrop"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="parentalGateTitle"><button class="close" data-close="parentalGateBackdrop" aria-label="Close">×</button>
  <div class="modal-head"><div><h2 id="parentalGateTitle"><svg class="ico" style="--ic:#a45ce8"><use href="#i-hash"/></svg> Parent Check</h2><p id="parentalGateIntro">A parent must solve this quick question to continue.</p></div></div>
- <div class="modal-section"><label for="parentalMathAnswer" id="parentalQuestion" class="gate-question">14 × 9 = ?</label><input id="parentalMathAnswer" class="config-input gate-answer" type="number" inputmode="numeric" placeholder="Enter the answer"><p class="config-note" id="parentalGateMessage" aria-live="polite"></p></div>
+ <div class="modal-section"><label for="parentalMathAnswer" id="parentalQuestion" class="gate-question">7 × 6 = ?</label><input id="parentalMathAnswer" class="config-input gate-answer" type="number" inputmode="numeric" placeholder="Enter the answer"><p class="config-note" id="parentalGateMessage" aria-live="polite"></p></div>
  <button class="save-config" id="parentalGateSubmit" type="button">Confirm Parent Approval</button>
 </section></div>
 
@@ -255,26 +259,25 @@
   <div class="config-row"><label for="soundOn" style="flex:1;font-weight:750">Sound Effects</label><input id="soundOn" type="checkbox" role="switch" aria-label="Sound effects"></div>
   <div class="config-row"><span style="font-weight:750">Volume</span><input id="volume" type="range" min="0" max="100" value="75" aria-label="Sound volume" style="flex:1;accent-color:var(--purple)"><strong id="volumeValue" style="min-width:42px;text-align:right">75%</strong></div></div>
  <div class="config-pane" data-config-pane="parent" id="parentSettingsSection"><h3><svg class="ico"><use href="#i-lock"/></svg> Parent Settings</h3>
-  <div class="config-row"><label for="pinToggle" style="flex:1;font-weight:750">Require a PIN to open Configure</label><input id="pinToggle" type="checkbox" role="switch" aria-label="Require a PIN to open Configure"></div>
-  <div class="config-row" id="pinSetRow" style="display:none"><input class="config-input" id="newParentPin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" pattern="[0-9]{4}" placeholder="4-digit PIN" aria-label="New 4-digit PIN"><button class="mini-btn" id="saveParentPinBtn" type="button">Save PIN</button></div>
-  <p class="config-note" id="pinStatus">No PIN is set. Anyone can open Configure.</p>
-  <div class="reset-box">
-   <div class="config-row" style="margin:0"><label for="approvalToggle" style="flex:1;font-weight:800;font-size:16px">Parent approves finished chores</label><input id="approvalToggle" type="checkbox" role="switch" aria-label="Parent approves finished chores"></div>
-   <p class="config-note" style="margin:6px 0 0">When on, tapping Complete sends the chore to you first. Points are added after you approve it. A badge on the main screen shows how many are waiting.</p>
-  </div>
-  <div class="reset-box">
-   <div style="font-weight:800;font-size:16px">Reset chores</div>
-   <p class="config-note" style="margin:4px 0 10px">Puts finished chores back on the wheel for every player. Points and history are kept.</p>
-   <div class="config-row" style="margin:0 0 10px"><label for="autoResetToggle" style="flex:1;font-weight:750">Reset daily chores every midnight</label><input id="autoResetToggle" type="checkbox" role="switch" aria-label="Reset daily chores every midnight"></div>
-   <div class="reset-actions"><button class="mini-btn" id="resetDailyBtn" type="button">↻ Reset daily chores now</button><button class="mini-btn" id="resetAllBtn" type="button">↻ Reset all chores now</button></div>
-   <p class="config-note" style="margin:8px 0 0"><strong>Daily chores</strong> are chores with a frequency of <em>Every day</em>. <strong>All chores</strong> also brings back chores that are waiting on their frequency, such as a weekly chore finished yesterday.</p>
-  </div>
+  <div class="parent-card">
+  <div class="config-row"><label for="pinToggle">Require a PIN to open Configure</label><input id="pinToggle" type="checkbox" role="switch" aria-label="Require a PIN to open Configure">
+   <div class="config-row-more" id="pinSetRow" style="display:none"><input class="config-input" id="newParentPin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" pattern="[0-9]{4}" placeholder="4-digit PIN" aria-label="New 4-digit PIN"><button class="mini-btn" id="saveParentPinBtn" type="button">Save PIN</button></div>
+   <p class="config-note" id="pinStatus">No PIN is set. Anyone can open Configure.</p></div>
+  <div class="config-row"><label for="approvalToggle">Parent approves finished chores</label><input id="approvalToggle" type="checkbox" role="switch" aria-label="Parent approves finished chores">
+   <p class="config-note">When on, tapping Complete sends the chore to you first. Points are added after you approve it. A badge on the main screen shows how many are waiting.</p></div>
+  <div class="config-row"><label for="autoResetToggle">Reset daily chores every midnight</label><input id="autoResetToggle" type="checkbox" role="switch" aria-label="Reset daily chores every midnight"></div>
+  <div class="config-row"><span>Reset chores now</span>
+   <p class="config-note">Puts finished chores back on the wheel for every player. Points and history are kept.</p>
+   <div class="config-row-more reset-actions"><button class="mini-btn" id="resetDailyBtn" type="button">↻ Reset daily chores</button><button class="mini-btn" id="resetAllBtn" type="button">↻ Reset all chores</button></div>
+   <p class="config-note"><strong>Daily chores</strong> have a frequency of <em>Every day</em>. <strong>All chores</strong> also brings back chores that are waiting on their frequency, such as a weekly chore finished yesterday.</p></div>
   <div class="config-row" id="premiumStateRow"><span style="flex:1;font-weight:750">ChoreBoard Wheel Premium</span><strong id="premiumState">Free version</strong></div>
   <div class="config-row" id="unlockRow"><span style="flex:1;font-weight:750">Get all Premium features</span><button class="mini-btn unlock-btn" id="parentUnlockBtn" type="button"><svg class="ico"><use href="#i-lock"/></svg> Unlock Premium</button></div>
   <div class="config-row" id="restoreRow"><span style="flex:1;font-weight:750">Already purchased Premium?</span><button class="mini-btn" id="parentRestoreBtn" type="button">Restore Purchases</button></div>
-  <div class="config-row account-row"><div style="flex:1;min-width:0"><div style="font-weight:750">Parent account &amp; cloud sync</div><div class="config-note" id="syncSummary" style="margin:2px 0 0">Not signed in. Everything is saved on this device only.</div></div><button class="mini-btn" id="accountBtn" type="button">Manage</button></div>
-  <div class="config-row"><span style="flex:1;font-weight:750">Privacy policy</span><button class="mini-btn" id="privacyBtn" type="button">Read</button></div>
+  <div class="config-row"><span>Parent account &amp; cloud sync</span><button class="mini-btn" id="accountBtn" type="button">Manage</button>
+   <p class="config-note" id="syncSummary">Not signed in. Everything is saved on this device only.</p></div>
+  <div class="config-row"><span>Privacy policy</span><button class="mini-btn" id="privacyBtn" type="button">Read</button></div>
   <div class="config-row" id="devPremiumRow" hidden><label for="testPremiumToggle" style="flex:1;font-weight:750">Developer: test Premium</label><input id="testPremiumToggle" type="checkbox" role="switch" aria-label="Developer test Premium"></div>
+  </div>
   <p class="config-note" id="devPremiumNote" hidden>This switch only appears when you open the app in a desktop browser. It never appears in the installed app.</p>
  </div>
  <div class="sticky-actions"><button class="save-config" id="saveConfig" type="button">Save Settings</button></div>

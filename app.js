@@ -571,7 +571,7 @@ function saveParentPin(){
 // Parental gate (math question). Used for purchases and, when no PIN is set, for the privacy policy.
 let gateAction=null;
 function showMathGate(message,action){
- const x=6+Math.floor(Math.random()*4),y=12+Math.floor(Math.random()*8);gateAnswer=x*y;gateAction=action;
+ const x=3+Math.floor(Math.random()*7),y=3+Math.floor(Math.random()*7);gateAnswer=x*y;gateAction=action;
  $('parentalQuestion').textContent=x+' \u00d7 '+y+' = ?';
  $('parentalMathAnswer').value='';
  $('parentalGateMessage').textContent=message;
@@ -1282,6 +1282,8 @@ function reloadFromStorage(){
  const k=kid();if(selectedId&&!activeForKid(k).some(c=>c.id===selectedId))selectedId=null;
  try{$('autoResetToggle').checked=autoResetOn();$('approvalToggle').checked=approvalOn();}catch(e){}
  loadProfileTheme();renderAll();try{renderParentSettings();}catch(e){}
+ // Signing in happens with Configure open behind it: refill its boxes, or Save Settings would write the old names and points back.
+ if($('configBackdrop').style.display==='flex')configure();
  checkMidnightReset();
 }
 function syncCanApply(){const cfg=$('configBackdrop');return !spinning&&!(cfg&&cfg.style.display==='flex');}
